@@ -1,5 +1,11 @@
 # ROADMAP TỔNG THỂ ĐỒ ÁN IAM – KEYCLOAK – ZERO TRUST
 
+> Đợt 6 — 09/11/2026: đã chạy hồi quy cô lập, sửa retention bảo vệ bằng chứng sự cố và hoàn thiện tài liệu. Docker Engine/lab chưa khả dụng; MFA/SSO/PostgreSQL/HTTPS máy khách thứ hai chưa được nghiệm thu lại. Xem [báo cáo hiện hành](docs/BAO_CAO_NGHIEM_THU_ZERO_TRUST.md). Các mốc/roadmap dưới đây giữ như lịch sử, không được tự nâng thành PASS.
+
+**Đợt nâng cấp 2 — 09/11/2026:** hoàn thiện đăng nhập A/B, trạng thái phiên/kết nối, discovery và xác nhận quyền trước khi mở app. 220 test cô lập, 25 kiểm tra browser với OIDC giả và 2 build đạt. Chưa xác minh MFA/SSO trên Keycloak thật, không đổi dữ liệu hoặc cấu hình đang dùng. Xem [báo cáo Đợt 2](docs/KET_QUA_KIEM_THU_DOT_2.md). Dừng chờ Đợt 3; các kết quả Đợt 1 và mốc nghiệm thu cũ được giữ riêng.
+
+**Đợt nâng cấp 1 — 09/11/2026:** hoàn tất kiểm kê Web A/B, bảo vệ Git index và gói source, chuẩn bị/chạy kiểm thử cô lập. File riêng tư/runtime vẫn giữ trên máy; không đổi credential hoặc dữ liệu lab. Xem [báo cáo Đợt 1](docs/KET_QUA_KIEM_THU_DOT_1.md). Chưa thực hiện Đợt 2; không thay mốc nghiệm thu liên máy/vận hành bên dưới bằng kết quả unit test.
+
 Timeline toàn bộ công việc còn lại: Tuần 5 → Tuần 10
 
 **Cập nhật 08/11/2026:** đã áp dụng và chạy lab tuần 5–10, sửa lỗi tích hợp MFA/LDAP/Keycloak/Audit, kiểm thử backend, giao diện, JCL local/LDAP, Detection và phục hồi Audit. Xem [kết quả kiểm thử 08/11/2026](docs/KET_QUA_KIEM_THU_2026_11_08.md). Mốc chính thức **4/6**; chưa thay bằng chứng máy khách thứ hai bằng kiểm thử nhiều trình duyệt trên một máy.

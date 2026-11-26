@@ -1,4 +1,5 @@
-﻿services:
+﻿
+services:
   postgres:
     image: postgres:17
     container_name: iam-postgres
@@ -34,6 +35,13 @@
       KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
       KC_PROXY_HEADERS: xforwarded
       KC_HTTP_ENABLED: "true"
+
+      # Trust CA cua OpenLDAP
+      KC_TRUSTSTORE_PATHS: /opt/keycloak/conf/trust/ldap-ca.crt
+
+    volumes:
+      - ./directory/.local/ca.crt:/opt/keycloak/conf/trust/ldap-ca.crt:ro
+
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

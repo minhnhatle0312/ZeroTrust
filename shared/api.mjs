@@ -16,8 +16,8 @@ export function createApi(keycloak,{baseUrl='',retryDelay=1100}={}) {
     }
     let response;
     try{response=await fetch(baseUrl+path,{method,headers:{Authorization:'Bearer '+keycloak.token,...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});}
-    catch{throw new Error('Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');}
-    let data;try{data=await response.json();}catch{throw new Error('Máy chủ chưa trả dữ liệu hợp lệ. Vui lòng thử lại.');}
+    catch{const e=new Error('Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');e.code='BACKEND_UNAVAILABLE';e.status=e.httpStatus=503;publishSession({state:'unavailable',code:e.code});throw e;}
+    let data;try{data=await response.json();}catch{const e=new Error('Máy chủ chưa trả dữ liệu hợp lệ. Vui lòng thử lại.');e.code='BACKEND_UNAVAILABLE';e.status=e.httpStatus=503;publishSession({state:'unavailable',code:e.code});throw e;}
     // Token timestamps use whole seconds. A new login in the second of a
     // password/role change can hit the local revocation boundary. Renew reads
     // once after that boundary; mutations always require an explicit retry.
@@ -28,6 +28,8 @@ export function createApi(keycloak,{baseUrl='',retryDelay=1100}={}) {
     if(!response.ok){
       const e=new Error(data.message || 'Không thể tải dữ liệu.');e.code=data.code;e.status=e.httpStatus=response.status;e.requestId=data.requestId;e.retryAfter=response.headers?.get?.('Retry-After') || null;
       if(terminalCodes.has(e.code)){terminal=e;publishSession({state:'ended',code:e.code,message:e.message,requestId:e.requestId});}
+      else if(path==='/api/profile'&&response.status===403){publishSession({state:'denied',code:e.code});}
+      else if(response.status===503){publishSession({state:'unavailable',code:e.code});}
       throw e;
     }
     return data;

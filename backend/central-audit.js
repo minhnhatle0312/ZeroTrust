@@ -1,8 +1,6 @@
 const {randomUUID,createHash}=require('node:crypto');
 
-function createCentralAudit({store,url='',token='',identity,collectorOptions={}}){
-  const configured=!!url&&!!token;
-  if(configured){const endpoint=new URL(url);if(!['127.0.0.1','localhost','[::1]'].includes(endpoint.hostname)&&endpoint.protocol!=='https:')throw Error('Remote audit requires HTTPS');}
+function installAuditSchema(store){
   store.db.exec(`
     CREATE TABLE IF NOT EXISTS audit_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS audit_outbox(seq INTEGER PRIMARY KEY AUTOINCREMENT,source TEXT NOT NULL,event_key TEXT NOT NULL,payload TEXT NOT NULL,delivered_at TEXT,UNIQUE(source,event_key));
@@ -11,7 +9,6 @@ function createCentralAudit({store,url='',token='',identity,collectorOptions={}}
     INSERT OR IGNORE INTO audit_delivery(id) VALUES(1);
   `);
   store.run('INSERT OR IGNORE INTO audit_meta(key,value) VALUES(?,?)','instance',randomUUID());
-  const instance=store.one("SELECT value FROM audit_meta WHERE key='instance'").value;
   // Same projection for backfill and future inserts. No request bodies, credentials or arbitrary details.
   function projection(table,prefix){
     const r=prefix?prefix+'.':'';
@@ -20,14 +17,30 @@ function createCentralAudit({store,url='',token='',identity,collectorOptions={}}
     const fields=table==='events'?[['action',col('reason')],['resource',col('path')],['decision',col('decision')],['http_status',col('status')],['request_id',col('request_id')],['session_id',col('session_ref')],['user_id',col('actor_id')]]:
       [['action',col('type')],['decision',`CASE WHEN ${col('error')} IS NOT NULL OR ${col('type')} LIKE '%_ERROR' THEN 'DENY' ELSE 'ALLOW' END`],['user_id',col('user_id')],['session_id',col('session_ref')]];
     fields.push(['timestamp',col('time')],['source',source],['username',col('username')],['client_id',col('client_id')],['ip_address',col('ip_address')]);
-    const details=table==='events'?`json_object('role',${col('role')},'method',${col('method')})`:`json_object('error',${col('error')})`;
+    const details=table==='events'?`json_object('role',${col('role')},'method',${col('method')},'target_user_id',CASE WHEN ${col('reason')} IN ('REMEDIATION_REQUESTED','REMEDIATION_SYNCED','REMEDIATION_PARTIAL','ACCOUNT_CHANGE_REQUESTED','ACCOUNT_CHANGE_SYNCED','ACCOUNT_CHANGE_PARTIAL') THEN ${col('target')} ELSE NULL END)`:`json_object('error',${col('error')})`;
     return `'${table}',CAST(${col('id')} AS TEXT),json_object(${fields.map(([k,v])=>`'${k}',${v}`).join(',')},'details',${details})`;
   }
   if(!store.all('PRAGMA table_info(identity_events)').some(c=>c.name==='session_ref'))store.db.exec('ALTER TABLE identity_events ADD COLUMN session_ref TEXT');
-  for(const table of ['events','identity_events']){
-    store.db.exec(`CREATE TRIGGER IF NOT EXISTS audit_${table}_insert AFTER INSERT ON ${table} BEGIN INSERT OR IGNORE INTO audit_outbox(source,event_key,payload) VALUES(${projection(table,'NEW')}); END;`);
-    store.db.exec(`INSERT OR IGNORE INTO audit_outbox(source,event_key,payload) SELECT ${projection(table,'')} FROM ${table};`);
-  }
+  store.tx(()=>{
+    const upgrade=store.one("SELECT value FROM audit_meta WHERE key='projection_version'")?.value!=='2';
+    for(const table of ['events','identity_events']){
+      // Atomically replace trigger definitions; queued payloads are never rewritten.
+      if(upgrade)store.db.exec(`DROP TRIGGER IF EXISTS audit_${table}_insert`);
+      store.db.exec(`CREATE TRIGGER IF NOT EXISTS audit_${table}_insert AFTER INSERT ON ${table} BEGIN INSERT OR IGNORE INTO audit_outbox(source,event_key,payload) VALUES(${projection(table,'NEW')}); END;`);
+      store.db.exec(`INSERT OR IGNORE INTO audit_outbox(source,event_key,payload) SELECT ${projection(table,'')} FROM ${table};`);
+    }
+    store.run("INSERT INTO audit_meta(key,value) VALUES('projection_version','2') ON CONFLICT(key) DO UPDATE SET value='2'");
+  });
+  for(const name of ['keycloak','keycloak-admin'])store.run('INSERT OR IGNORE INTO collector_state(name) VALUES(?)',name);
+}
+
+function createCentralAudit({store,url='',token='',identity,collectorOptions={}}){
+  const configured=!!url&&!!token;
+  if(configured){const endpoint=new URL(url);if(!['127.0.0.1','localhost','[::1]'].includes(endpoint.hostname)&&endpoint.protocol!=='https:')throw Error('Remote audit requires HTTPS');}
+  if(store.schemaInitializationAllowed!==false)installAuditSchema(store);
+  else if(store.one("SELECT value FROM audit_meta WHERE key='projection_version'")?.value!=='2')throw Error('AUDIT_SCHEMA_REQUIRED');
+  const instance=store.one("SELECT value FROM audit_meta WHERE key='instance'")?.value;
+  if(!instance)throw Error('AUDIT_INSTANCE_REQUIRED');
   async function call(path,method='GET',body){
     if(!configured){const e=Error('Audit PostgreSQL chưa được cấu hình.');e.status=503;throw e;}
     let response;
@@ -73,13 +86,19 @@ function registerCentralAudit(app,{store,roles,send,fields,reject,text}){
     try{const result=await audit.call(path,method,body);send(req,res,200,result,'CENTRAL_AUDIT_'+(method==='GET'?'READ':'UPDATE'));}
     catch(e){reject([400,404,409].includes(e.status)?e.status:503,'CENTRAL_AUDIT_UNAVAILABLE',e.status===409?'Dữ liệu vừa thay đổi. Hãy tải lại.':e.status===400?'Bộ lọc hoặc nội dung không hợp lệ.':'Chưa đọc được Audit PostgreSQL. Nhật ký SQLite vẫn được lưu.');}
   };
-  const query=req=>{const q=new URLSearchParams();for(const key of ['from','to','source','decision','user_id','request_id','session_id','client_id','action','q','offset','limit','state'])if(typeof req.query[key]==='string')q.set(key,req.query[key]);return '?'+q;};
+  const query=req=>{const q=new URLSearchParams();for(const key of ['from','to','source','decision','user_id','request_id','session_id','client_id','action','q','offset','limit','state','severity','detector','timeField','historyLimit','historyBefore']){
+    if(req.query[key]!==undefined&&typeof req.query[key]!=='string')reject(400,'INVALID_FILTER','Mỗi bộ lọc chỉ nhận một giá trị.');
+    if(typeof req.query[key]==='string')q.set(key,req.query[key]);
+  }return '?'+q;};
   app.get('/api/security/central/health',reader,async(req,res)=>{
     let remote=null;try{remote=await audit.call('/health');}catch{/* Health stays readable during an outage. */}
     send(req,res,200,{local:audit.health(),remote,identity:app.locals.identityCollector.state,directory:{configured:app.locals.directory.configured},gaps:store.all('SELECT * FROM collector_gaps ORDER BY detected_at DESC LIMIT 100')});
   });
   for(const resource of ['events','summary','incidents','operations'])app.get('/api/security/central/'+resource,reader,(req,res)=>proxy(req,res,'/'+resource+query(req)));
-  for(const resource of ['events','incidents'])app.get('/api/security/central/'+resource+'/:id',reader,(req,res)=>proxy(req,res,'/'+resource+'/'+encodeURIComponent(req.params.id)));
+  for(const resource of ['events','incidents'])app.get('/api/security/central/'+resource+'/:id',reader,(req,res)=>{
+    if(resource==='incidents'&&!/^[a-f0-9]{64}$/.test(req.params.id))reject(404,'NOT_FOUND','Không tìm thấy sự cố.');
+    return proxy(req,res,'/'+resource+'/'+encodeURIComponent(req.params.id)+(resource==='incidents'?query(req):''));
+  });
   for(const resource of ['status','results','evaluations'])app.get('/api/security/central/detection/'+resource,reader,(req,res)=>{
     const q=new URLSearchParams();for(const key of ['prediction','offset'])if(typeof req.query[key]==='string')q.set(key,req.query[key]);
     return proxy(req,res,'/detection/'+resource+'?'+q);
@@ -91,9 +110,16 @@ function registerCentralAudit(app,{store,roles,send,fields,reject,text}){
   app.post('/api/security/central/detection/labels/:id',reader,(req,res)=>{
     fields(req.body,['label','split','note','scenario','version']);return proxy(req,res,'/detection/labels/'+encodeURIComponent(req.params.id),'POST',{...req.body,actor:req.staff.id});
   });
-  app.post('/api/security/central/incidents/:id',admin,(req,res)=>{
-    fields(req.body,['state','version','note']);if(!text(req.body.note,10,500)||!Number.isInteger(req.body.version))reject(400,'INVALID_REVIEW','Cần ghi chú 10–500 ký tự và phiên bản.');
-    return proxy(req,res,'/incidents/'+encodeURIComponent(req.params.id),'POST',{...req.body,actor:req.staff.id});
+  app.post('/api/security/central/incidents/:id',admin,async(req,res)=>{
+    if(!/^[a-f0-9]{64}$/.test(req.params.id))reject(404,'NOT_FOUND','Không tìm thấy sự cố.');
+    fields(req.body,['state','version','note','assessment','recommendation','actionRefs','verification']);
+    const {state,...rest}=req.body;
+    require('./incidents').validateUpdate({...rest,...(state===undefined?{}:{status:state})},{fields,reject,text,actionPrefix:'audit'});
+    if(!Number.isSafeInteger(req.body.version)||req.body.version<1)reject(400,'INVALID_VERSION','Cần phiên bản hiện tại.');
+    store.tx(()=>store.event(req,202,'CENTRAL_INCIDENT_REVIEW_REQUESTED',req.params.id));
+    let capabilities;try{capabilities=await audit.call('/health');}catch{reject(503,'CENTRAL_AUDIT_UNAVAILABLE','Chưa xác nhận được phiên bản dịch vụ sự cố.');}
+    if(capabilities?.capabilities?.incidentSchemaVersion!==1)reject(503,'INCIDENT_UPGRADE_REQUIRED','Dịch vụ Audit chưa hỗ trợ hợp đồng điều tra có kiểm chứng. Cần nâng cấp trước khi cập nhật.');
+    return proxy(req,res,'/incidents/'+encodeURIComponent(req.params.id),'POST',{...req.body,actor:req.staff.id,requestId:req.requestId});
   });
   app.post('/api/security/central/settings',admin,(req,res)=>{fields(req.body,['retention_days','login_threshold','deny_threshold']);return proxy(req,res,'/settings','POST',{...req.body,actor:req.staff.id});});
   app.post('/api/security/central/retention',admin,(req,res)=>{fields(req.body,['apply','confirm']);return proxy(req,res,'/retention','POST',{...req.body,actor:req.staff.id});});
@@ -106,4 +132,4 @@ function registerCentralAudit(app,{store,roles,send,fields,reject,text}){
     res.json({state,message:'Đã đặt checkpoint để lấy bù trong lượt thu thập kế tiếp.',requestId:req.requestId});
   });
 }
-module.exports={createCentralAudit,registerCentralAudit};
+module.exports={createCentralAudit,registerCentralAudit,installAuditSchema};

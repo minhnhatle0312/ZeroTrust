@@ -54,6 +54,8 @@ def join(workflow,config,password):
 
 
 def main():
+    from identity_binding_guard import require_legacy_workspace
+    require_legacy_workspace(ROOT, read_env(ROOT/'backend/.env'))
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('workflow_id');parser.add_argument('--resume',action='store_true',help='Only after inspecting/stopping the prior failed source writer.');args=parser.parse_args()
     env=read_env(ROOT/'backend/.env');database=Path(env.get('ATTENDANCE_DB','data/attendance.sqlite'))
     if not database.is_absolute():database=ROOT/'backend'/database

@@ -1,0 +1,263 @@
+{
+  "name": "zt-federation-lab",
+  "services": {
+    "postgres": {
+      "image": "postgres:17",
+      "restart": "no",
+      "environment": {
+        "POSTGRES_DB": "iam_lab",
+        "POSTGRES_USER": "iam_lab",
+        "POSTGRES_PASSWORD": "${ZTLAB_IAM_DB_PASSWORD:?Missing lab database credential}"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "iam_pg",
+          "target": "/var/lib/postgresql/data"
+        }
+      ],
+      "networks": [
+        "iam-network"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U iam_lab -d iam_lab"
+        ],
+        "interval": "10s",
+        "timeout": "5s",
+        "retries": 10
+      },
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    },
+    "keycloak": {
+      "image": "quay.io/keycloak/keycloak:26.8.0",
+      "command": [
+        "start-dev",
+        "--import-realm"
+      ],
+      "restart": "no",
+      "environment": {
+        "KC_DB": "postgres",
+        "KC_DB_URL": "jdbc:postgresql://postgres:5432/iam_lab",
+        "KC_DB_USERNAME": "iam_lab",
+        "KC_DB_PASSWORD": "${ZTLAB_IAM_DB_PASSWORD:?Missing lab database credential}",
+        "KC_BOOTSTRAP_ADMIN_USERNAME": "lab-bootstrap",
+        "KC_BOOTSTRAP_ADMIN_PASSWORD": "${ZTLAB_KC_ADMIN_PASSWORD:?Missing lab bootstrap credential}",
+        "KC_HOSTNAME": "http://127.0.0.1:28080",
+        "KC_HOSTNAME_STRICT": "true",
+        "KC_HTTP_ENABLED": "true",
+        "KC_TRUSTSTORE_PATHS": "/opt/keycloak/conf/trust/lab-ldap-ca.crt"
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../.local/federation-lab/ldap/ca.crt",
+          "target": "/opt/keycloak/conf/trust/lab-ldap-ca.crt",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "bind",
+          "source": "../../.local/federation-lab/realm",
+          "target": "/opt/keycloak/data/import",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "ports": [
+        {
+          "target": 8080,
+          "published": "28080",
+          "host_ip": "127.0.0.1",
+          "protocol": "tcp"
+        }
+      ],
+      "networks": [
+        "iam-network"
+      ],
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        },
+        "ldap": {
+          "condition": "service_healthy"
+        }
+      },
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    },
+    "ldap": {
+      "build": {
+        "context": "../../.local/federation-lab/build/directory",
+        "dockerfile": "Dockerfile"
+      },
+      "image": "zt-federation-lab-ldap:local",
+      "restart": "no",
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "../../.local/federation-lab/ldap",
+          "target": "/bootstrap",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "volume",
+          "source": "ldap_data",
+          "target": "/var/lib/ldap"
+        }
+      ],
+      "networks": {
+        "iam-network": {
+          "aliases": [
+            "ldap"
+          ]
+        }
+      },
+      "stop_grace_period": "30s",
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "openssl s_client -connect ldap:636 -CAfile /bootstrap/ca.crt -verify_hostname ldap -verify_return_error </dev/null >/dev/null 2>&1"
+        ],
+        "interval": "5s",
+        "timeout": "4s",
+        "retries": 25
+      },
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    },
+    "audit-db": {
+      "image": "postgres:17",
+      "restart": "no",
+      "environment": {
+        "POSTGRES_DB": "audit_lab",
+        "POSTGRES_USER": "audit_lab",
+        "POSTGRES_PASSWORD": "${ZTLAB_AUDIT_DB_PASSWORD:?Missing lab audit database credential}"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "audit_pg",
+          "target": "/var/lib/postgresql/data"
+        }
+      ],
+      "networks": [
+        "audit-network"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -U audit_lab -d audit_lab"
+        ],
+        "interval": "5s",
+        "timeout": "3s",
+        "retries": 20
+      },
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    },
+    "audit-service": {
+      "build": {
+        "context": "../../.local/federation-lab/build/audit",
+        "dockerfile": "Dockerfile"
+      },
+      "image": "zt-federation-lab-audit:local",
+      "restart": "no",
+      "environment": {
+        "PGHOST": "audit-db",
+        "PGPORT": "5432",
+        "PGDATABASE": "audit_lab",
+        "PGUSER": "audit_lab",
+        "PGPASSWORD": "${ZTLAB_AUDIT_DB_PASSWORD:?Missing lab audit database credential}",
+        "AUDIT_SERVICE_TOKEN": "${ZTLAB_AUDIT_SERVICE_TOKEN:?Missing lab audit service credential}"
+      },
+      "ports": [
+        {
+          "target": 8090,
+          "published": "28090",
+          "host_ip": "127.0.0.1",
+          "protocol": "tcp"
+        }
+      ],
+      "networks": [
+        "audit-network",
+        "audit-api"
+      ],
+      "depends_on": {
+        "audit-db": {
+          "condition": "service_healthy"
+        }
+      },
+      "read_only": true,
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    }
+  },
+  "volumes": {
+    "iam_pg": {
+      "name": "zt-federation-lab_iam_pg",
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    },
+    "audit_pg": {
+      "name": "zt-federation-lab_audit_pg",
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    },
+    "ldap_data": {
+      "name": "zt-federation-lab_ldap_data",
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    }
+  },
+  "networks": {
+    "iam-network": {
+      "name": "zt-federation-lab_iam-network",
+      "driver": "bridge",
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    },
+    "audit-network": {
+      "name": "zt-federation-lab_audit-network",
+      "driver": "bridge",
+      "internal": true,
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    },
+    "audit-api": {
+      "name": "zt-federation-lab_audit-api",
+      "driver": "bridge",
+      "labels": {
+        "org.zerotrust.lab.instance": "${ZTLAB_INSTANCE:?missing lab instance}"
+      }
+    }
+  }
+}

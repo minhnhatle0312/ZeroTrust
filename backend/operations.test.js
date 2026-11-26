@@ -7,7 +7,8 @@ async function fixture(options={}) {
   const store=openStore(':memory:');
   for(const s of [['a','admin','Quản trị','Điều hành','admin'],['e','employee','Nhật','Sản phẩm','employee'],['x','other','Tuấn','Vận hành','employee'],['m','manager','Quản lý','Sản phẩm','manager'],['u','auditor','Kiểm toán','Kiểm soát','auditor']])store.run('INSERT INTO staff(id,username,name,team,role) VALUES(?,?,?,?,?)',...s);
   const calls=[],sessions=new Map([['e',[{id:'s1',ipAddress:'10.0.0.2',clients:['employee-portal'],start:NOW.getTime(),lastAccess:NOW.getTime()}]],['x',[{id:'s2',ipAddress:'10.0.0.3',clients:['employee-portal']}]]]);
-  const identity={async events(){if(options.offline)throw Error('offline');return options.events || [];},async sessions(id){if(options.offline)throw Error('offline');return sessions.get(id) || [];},async endSession(id,sid){calls.push('end-session');sessions.set(id,(sessions.get(id)||[]).filter(s=>s.id!==sid));},async createUser(b){if(options.offline)throw Error('offline');calls.push('create');return {id:'new-'+b.username};},async updateUser(){calls.push('profile');if(options.delay)await new Promise(r=>setTimeout(r,options.delay));if(options.offline)throw Error('offline');},async resetPassword(){calls.push('password');if(options.offline)throw Error('offline');},async remediate(){calls.push('contain');},async policy(){return{};}};
+  const authority=new Map([['a','admin'],['m','manager'],['u','auditor'],['e','employee'],['x','employee']]);
+  const identity={async accountAuthority(id){return {id,providerId:null,roles:[authority.get(id)]};},async events(){if(options.offline)throw Error('offline');return options.events || [];},async sessions(id){if(options.offline)throw Error('offline');return sessions.get(id) || [];},async endSession(id,sid){calls.push('end-session');sessions.set(id,(sessions.get(id)||[]).filter(s=>s.id!==sid));},async createUser(b){if(options.delay)await new Promise(r=>setTimeout(r,options.delay));if(options.offline)throw Error('offline');calls.push('create');authority.set('new-'+b.username,b.role);return {id:'new-'+b.username};},async updateUser(){calls.push('profile');if(options.delay)await new Promise(r=>setTimeout(r,options.delay));if(options.offline)throw Error('offline');},async resetPassword(){calls.push('password');if(options.offline)throw Error('offline');},async remediate(){calls.push('contain');},async policy(){return{};}};
   const app=createApp({store,identity,now:()=>NOW,rateLimit:10000,verify:async token=>JSON.parse(Buffer.from(token,'base64url').toString())});
   const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;
   async function req(id,path,method='GET',body,claims={}) {
@@ -16,11 +17,64 @@ async function fixture(options={}) {
     const r=await fetch(base+path,{method,headers:{Authorization:'Bearer '+token,...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});
     return {status:r.status,body:await r.json()};
   }
-  return {store,app,req,calls,sessions,async close(){await new Promise(r=>server.close(r));store.db.close();}};
+  return {store,app,req,calls,sessions,identity,authority,async close(){await new Promise(r=>server.close(r));store.db.close();}};
 }
 function scenario(name,fn,options){test(name,async()=>{const f=await fixture(options);try{await fn(f);}finally{await f.close();}});}
 const password='TemporaryDemoPass123!';
 const profile={name:'Nhật mới',team:'Vận hành',role:'manager',note:'Chuyển nhóm theo phân công mới.'};
+scenario('RBAC: effective admin in Keycloak protects every target operation before intent or IAM write',async f=>{
+ f.authority.set('e','admin');
+ const before=f.store.one('SELECT * FROM staff WHERE id=?','e');
+ for(const [suffix,method,body] of [
+   ['/actions','POST',{action:'disable',note:profile.note}],['/actions','POST',{action:'require-mfa',note:profile.note}],
+   ['/actions','POST',{action:'revoke',note:profile.note}],['/sessions/revoke','POST',{sessionId:'s1',note:profile.note}],
+   ['/reset-password','POST',{password,note:profile.note}],['','PATCH',profile],['/reconciliation','GET']
+ ]){
+   const response=await f.req('a','/api/admin/users/e'+suffix,method,body);
+   assert.equal(response.body.code,'PROTECTED_ADMIN',suffix);
+   assert.equal(response.status,403);
+ }
+ assert.deepEqual(f.store.one('SELECT * FROM staff WHERE id=?','e'),before);
+ assert.equal(f.store.one('SELECT count(*) n FROM actions').n,0);
+ assert.deepEqual(f.calls,[]);
+});
+scenario('RBAC: locally protected target with stale non-admin IAM role stays protected',async f=>{
+ f.store.run("UPDATE staff SET role='admin' WHERE id='e'");
+ assert.equal((await f.req('a','/api/admin/users/e/actions','POST',{action:'revoke',note:profile.note})).body.code,'PROTECTED_ADMIN');
+ assert.deepEqual(f.calls,[]);
+});
+scenario('RBAC: stale administrative token cannot mutate an ordinary account',async f=>{
+ f.authority.set('a','employee');
+ assert.equal((await f.req('a','/api/admin/users/e/reconciliation')).status,403);
+ const r=await f.req('a','/api/admin/users/e/actions','POST',{action:'disable',note:profile.note});
+ assert.equal(r.status,403);assert.equal(f.store.one("SELECT disabled FROM staff WHERE id='e'").disabled,0);
+ assert.deepEqual(f.calls,[]);
+});
+scenario('RBAC: unverified authority, subject or federation fails closed without local containment',async f=>{
+ const normal=f.identity.accountAuthority;
+ for(const [failure,status] of [
+   [()=>{throw Error('offline');},503],[()=>({id:'e',providerId:null}),503],
+   [()=>({id:'e',providerId:null,roles:[null]}),503],[()=>({id:'wrong',providerId:null,roles:[]}),503],
+   [()=>({id:'e',providerId:'foreign',roles:['employee']}),403]
+ ]){
+   f.identity.accountAuthority=id=>id==='e'?failure():normal(id);
+   assert.equal((await f.req('a','/api/admin/users/e/actions','POST',{action:'disable',note:profile.note})).status,status);
+ }
+ assert.equal(f.store.one('SELECT COUNT(*) n FROM actions').n,0);assert.deepEqual(f.calls,[]);
+ assert.equal(f.store.one("SELECT disabled FROM staff WHERE id='e'").disabled,0);
+});
+scenario('RBAC: promotion in SQLite during IAM read wins before the first target mutation',async f=>{
+ const normal=f.identity.accountAuthority;
+ f.identity.accountAuthority=id=>{if(id==='e')f.store.run("UPDATE staff SET role='admin' WHERE id='e'");return normal(id);};
+ assert.equal((await f.req('a','/api/admin/users/e/actions','POST',{action:'disable',note:profile.note})).body.code,'PROTECTED_ADMIN');
+ assert.deepEqual(f.calls,[]);assert.equal(f.store.one('SELECT COUNT(*) n FROM actions').n,0);
+});
+scenario('OPS: stale administrative form is rejected before remote changes',async f=>{
+ const user=(await f.req('a','/api/admin/users/e')).body.user;
+ f.store.run('UPDATE staff SET team=? WHERE id=?','Another Team','e');
+ assert.equal((await f.req('a','/api/admin/users/e','PATCH',{...profile,version:user.version})).status,409);
+ assert.deepEqual(f.calls,[]);
+});
 
 scenario('OPS: non-admin cannot create/update/reset users or list other sessions',async f=>{
   for(const id of ['e','m','u'])for(const [path,method,body] of [['/api/admin/users','POST',{}],['/api/admin/users/e','PATCH',profile],['/api/admin/users/e/reset-password','POST',{password,note:profile.note}],['/api/admin/users/e/sessions','GET']])assert.equal((await f.req(id,path,method,body)).status,403);
@@ -83,3 +137,18 @@ scenario('OPS: only owner can withdraw pending correction and review then fails'
   const r=await f.req('e','/api/corrections','POST',{day:'2026-10-31',checkIn:'08:00',checkOut:'17:00',reason:'Quên chấm công khi vào làm việc.'});assert.equal(r.status,201);
   assert.equal((await f.req('x','/api/corrections/'+r.body.id+'/cancel','POST',{})).status,404);assert.equal((await f.req('e','/api/corrections/'+r.body.id+'/cancel','POST',{})).status,200);assert.equal((await f.req('a','/api/corrections/'+r.body.id,'PATCH',{decision:'approved',note:'Đã đối chiếu hồ sơ'})).status,409);
 });
+
+scenario('OPS: duplicate email rejects create and update before remote work with audited denial',async f=>{
+  f.store.run('UPDATE staff SET email=? WHERE id=?','Taken@example.test','x');
+  assert.equal((await f.req('a','/api/admin/users','POST',{username:'freshdemo',name:'Fixture Person',team:'Fixture Team',role:'employee',password,email:'taken@example.test'})).status,409);
+  assert.equal((await f.req('a','/api/admin/users/e','PATCH',{...profile,email:'TAKEN@example.test'})).status,409);
+  assert.deepEqual(f.calls,[]);
+  assert.equal(f.store.one("SELECT COUNT(*) AS n FROM events WHERE decision='DENY' AND reason='DIRECTORY_CONFLICT'").n,2);
+});
+scenario('OPS: concurrent creation with same email commits only one local identity',async f=>{
+  const body={name:'Fixture Person',team:'Fixture Team',role:'employee',password,email:'race@example.test'};
+  const results=await Promise.all(['firstdemo','seconddemo'].map(username=>f.req('a','/api/admin/users','POST',{...body,username})));
+  assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
+  assert.equal(f.store.one('SELECT COUNT(*) AS n FROM staff WHERE email=?',body.email).n,1);
+  assert.ok(f.calls.includes('contain'));
+},{delay:40});

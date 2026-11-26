@@ -1,21 +1,24 @@
 """Configure separate public OIDC clients for Web A and B; preserve demo data."""
 import json
 from urllib.parse import quote
-from common import ROOT, admin_token, read_env, request
+from common import ROOT, read_env
+from bootstrap_profiles import require_uninitialized, session, precheck
 import setup_week2
 
 
 def configure():
+    require_uninitialized()
     env = read_env()
     public = env.get('KEYCLOAK_PUBLIC_URL', 'http://localhost:8080').rstrip('/')
     network = public.startswith('https://')
     portals = [('employee-portal', public + '/a/' if network else 'http://localhost:5173/', 'employee-api'),
                ('security-dashboard', public + '/b/' if network else 'http://localhost:5174/', 'security-api')]
-    token = admin_token()
+    send = session()
+    precheck(send, json.loads((ROOT/'keycloak/lab-config.json').read_text(encoding='utf-8')))
     base = '/admin/realms/company-iam'
 
     def api(path, method='GET', data=None):
-        return request(base + path, method, data, token)
+        return send(base + path, method, data)
 
     for client_id, app_url, audience in portals:
         from urllib.parse import urlsplit

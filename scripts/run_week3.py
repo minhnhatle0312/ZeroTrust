@@ -27,13 +27,13 @@ def main():
     http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for _ in range(120):
         try:
-            with http.open('http://127.0.0.1:8080/realms/master/.well-known/openid-configuration', timeout=2):
+            with http.open('http://127.0.0.1:8080/realms/company-iam/.well-known/openid-configuration', timeout=2):
                 break
         except Exception:
             time.sleep(1)
     else:
-        raise SystemExit('Keycloak did not become ready. Check docker compose logs keycloak.')
-    subprocess.run([sys.executable, 'scripts/setup_week3.py'], cwd=ROOT, check=True)
+        raise SystemExit('Configured company-iam realm is not ready. Review KHOI_TAO_MAY_MOI.md; this runner never provisions identities.')
+    subprocess.run([node, 'server.js', '--check-bootstrap'], cwd=ROOT / 'backend', check=True)
     if args.network:
         for app, base in [('web-a', '/a/'), ('web-b', '/b/')]:
             subprocess.run([node, 'node_modules/vite/bin/vite.js', 'build', '--base=' + base], cwd=ROOT / app, check=True)

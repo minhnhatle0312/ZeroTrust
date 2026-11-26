@@ -1,5 +1,7 @@
 # Giao diện Nhịp Workspace và Nhịp Security
 
+> Hướng dẫn giao diện lịch sử; các thay đổi Đợt 3–5B hiện được mô tả tại [hướng dẫn sử dụng](HUONG_DAN_SU_DUNG.md) và [quy trình sự cố](API_VA_QUY_TRINH_SU_CO.md). Quyền thực tế theo [ma trận hiện hành](CHUC_NANG_VA_API.md); auditor có ngoại lệ ghi nhãn/review, không ghi incident.
+
 Cập nhật ngày 01/11/2026. Giao diện đã được nâng cấp trên hệ thống đang chạy trong LAN/VPN, dùng API và phiên Keycloak hiện có.
 
 Đã có API tìm kiếm trên toàn bộ audit/cảnh báo đã lưu, đồng bộ sự kiện Keycloak, chuông thông báo, quản lý nhân viên/role/nhóm/mật khẩu và từng phiên. Cách dùng nút mới ở [chức năng và API](CHUC_NANG_VA_API.md).

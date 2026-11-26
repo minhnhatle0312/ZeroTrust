@@ -1,0 +1,14 @@
+.device-page,.device-phone{max-width:58rem;margin:0 auto;padding:clamp(1rem,3vw,2rem);overflow-wrap:anywhere}
+.device-phone{max-width:34rem;min-height:100svh;display:grid;align-content:center}
+.device-page .ui-panel,.device-phone .ui-panel{padding:clamp(1rem,3vw,1.6rem);margin-block:1rem}
+.device-page h1,.device-phone h1{margin:0 0 1rem}.device-page h2,.device-page h3{margin:0}
+.device-form,.device-actions,.device-heading,.device-qr{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.device-form h2{flex-basis:100%}.device-heading{justify-content:space-between}
+.device-form label,.device-actions label{display:grid;gap:.35rem;min-width:0}
+.device-form input,.device-form select,.device-actions input{font:inherit;color:inherit;background:white;border:1px solid #a5b3b1;border-radius:.45rem;padding:.55rem;max-width:100%;min-width:0}
+.device-form input:focus-visible,.device-form select:focus-visible,.device-actions input:focus-visible{outline:2px solid #086859;outline-offset:2px}
+.device-note{padding:.8rem 1rem;border-left:3px solid #8e640d;background:#fff7e6}.device-row{padding-block:1rem;border-top:1px solid #d8e2df;margin-top:.8rem}
+.device-state{font-size:.8rem;font-weight:700;color:#58410c}.device-state.state-linked{color:#19624e}.device-state.state-revoked{color:#893d37}
+.device-qr{margin-top:1rem}.device-qr svg{width:min(18rem,100%);height:auto;background:white;flex-shrink:0}.device-qr>div{flex:1 1 12rem}
+.device-phone .ui-button{min-height:44px;margin:.35rem .4rem .35rem 0}
+@media(max-width:540px){.device-form{display:grid}.device-actions .ui-button,.device-form .ui-button{min-height:44px}.device-phone .ui-button{width:100%}}

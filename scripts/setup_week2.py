@@ -1,17 +1,17 @@
 """Provision local attendance identities, server-side control client and hardening."""
 import json
-from urllib.parse import quote
-import init_env
 import setup_keycloak
-from common import ROOT, admin_token, request
+from common import ROOT
+from bootstrap_profiles import require_uninitialized, session, publish_profiles
 
 
 def main():
+    require_uninitialized()
     setup_keycloak.main()
-    token = admin_token()
+    send = session()
     base = '/admin/realms/company-iam'
     def api(p, method='GET', data=None):
-        return request(base + p, method, data, token)
+        return send(base + p, method, data)
     api('', 'PUT', {'bruteForceProtected': True, 'permanentLockout': False,
                     'failureFactor': 5, 'waitIncrementSeconds': 60, 'maxFailureWaitSeconds': 900,
                     'accessTokenLifespan': 300, 'registrationAllowed': False,
@@ -42,16 +42,10 @@ def main():
     lines = [line for line in lines if not line.startswith(prefixes)]
     lines += ['KEYCLOAK_ADMIN_CLIENT_ID=attendance-control', 'KEYCLOAK_ADMIN_CLIENT_SECRET=' + secret]
     config_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    staff = []
     config = json.loads((ROOT / 'keycloak/lab-config.json').read_text(encoding='utf-8'))
-    for u in config['users']:
-        existing = api('/users?exact=true&username=' + quote(u['username']))[0]
-        staff.append({**u, 'id': existing['id']})
-    destination = ROOT / 'backend/data/staff.json'
-    destination.parent.mkdir(exist_ok=True)
-    destination.write_text(json.dumps(staff, ensure_ascii=False, indent=2), encoding='utf-8')
+    publish_profiles(send, config)
     print('Week 2 ready: 6 employees / 2 managed teams / brute-force protection / 5-minute tokens.')
-    print('Server credential saved in backend/.env (not printed). Restart the backend to load staff.')
+    print('Server credential saved in backend/.env (not printed). Verify with node server.js --check-bootstrap before the first Backend start.')
 
 
 if __name__ == '__main__':

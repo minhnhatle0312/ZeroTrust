@@ -1,0 +1,54 @@
+{
+  "name": "zt-qr-lan",
+  "services": {
+    "iam-db": {
+      "image": "postgres:17",
+      "environment": {"POSTGRES_DB":"qr_lan_iam","POSTGRES_USER":"postgres","POSTGRES_PASSWORD":"${QR_LAN_IAM_PG_BOOTSTRAP_PASSWORD:?required}"},
+      "volumes": ["qr_iam_data:/var/lib/postgresql/data"],
+      "networks": ["qr_iam_db"],
+      "healthcheck": {"test":["CMD","pg_isready","-U","postgres","-d","qr_lan_iam"],"interval":"10s","timeout":"5s","retries":10}
+    },
+    "keycloak": {
+      "image": "quay.io/keycloak/keycloak:26.8.0",
+      "command": ["start"],
+      "environment": {
+        "KC_DB":"postgres", "KC_DB_URL":"jdbc:postgresql://iam-db:5432/qr_lan_iam",
+        "KC_DB_USERNAME":"qr_lan_iam", "KC_DB_PASSWORD":"${QR_LAN_IAM_DB_PASSWORD:?required}",
+        "KC_BOOTSTRAP_ADMIN_USERNAME":"${QR_LAN_BOOTSTRAP_USER:?required}",
+        "KC_BOOTSTRAP_ADMIN_PASSWORD":"${QR_LAN_BOOTSTRAP_PASSWORD:?required}",
+        "KC_HOSTNAME":"https://${QR_LAN_IAM_FQDN:?required}", "KC_HOSTNAME_STRICT":"true",
+        "KC_HTTP_ENABLED":"false", "KC_HTTPS_PORT":"8443",
+        "KC_HTTPS_CERTIFICATE_FILE":"/run/qr-tls/chain.pem",
+        "KC_HTTPS_CERTIFICATE_KEY_FILE":"/run/qr-tls/key.pem",
+        "KC_PROXY_HEADERS":"xforwarded", "KC_PROXY_TRUSTED_ADDRESSES":"${QR_LAN_PROXY_PEER:?required}"
+      },
+      "ports": [{"target":8443,"published":"38080","host_ip":"127.0.0.1","protocol":"tcp"}],
+      "volumes": [
+        {"type":"bind","source":"${QR_LAN_RUNTIME_ROOT:?required}/tls/iam-loopback-chain.pem","target":"/run/qr-tls/chain.pem","read_only":true,"bind":{"create_host_path":false}},
+        {"type":"bind","source":"${QR_LAN_RUNTIME_ROOT:?required}/tls/iam-loopback-key.pem","target":"/run/qr-tls/key.pem","read_only":true,"bind":{"create_host_path":false}}
+      ],
+      "depends_on": {"iam-db":{"condition":"service_healthy"}},
+      "networks": ["qr_iam_db","qr_iam_host"]
+    },
+    "audit-db": {
+      "image": "postgres:17",
+      "environment": {"POSTGRES_DB":"qr_lan_audit","POSTGRES_USER":"postgres","POSTGRES_PASSWORD":"${QR_LAN_AUDIT_PG_BOOTSTRAP_PASSWORD:?required}"},
+      "volumes": ["qr_audit_data:/var/lib/postgresql/data"],
+      "networks": ["qr_audit_db"],
+      "healthcheck": {"test":["CMD","pg_isready","-U","postgres","-d","qr_lan_audit"],"interval":"10s","timeout":"5s","retries":10}
+    },
+    "audit-service": {
+      "image": "zt-qr-lan-audit:local",
+      "build": {"context":"../../audit","dockerfile":"Dockerfile"},
+      "environment": {
+        "PGHOST":"audit-db","PGPORT":"5432","PGDATABASE":"qr_lan_audit","PGUSER":"qr_lan_audit",
+        "PGPASSWORD":"${QR_LAN_AUDIT_DB_PASSWORD:?required}","AUDIT_SERVICE_TOKEN":"${QR_LAN_AUDIT_TOKEN:?required}"
+      },
+      "ports": [{"target":8090,"published":"38090","host_ip":"127.0.0.1","protocol":"tcp"}],
+      "depends_on": {"audit-db":{"condition":"service_healthy"}},
+      "networks": ["qr_audit_db","qr_audit_host"]
+    }
+  },
+  "volumes": {"qr_iam_data":{},"qr_audit_data":{}},
+  "networks": {"qr_iam_db":{"internal":true},"qr_audit_db":{"internal":true},"qr_iam_host":{},"qr_audit_host":{}}
+}

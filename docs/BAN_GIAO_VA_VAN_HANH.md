@@ -1,5 +1,7 @@
 # Bàn giao và vận hành tuần 10
 
+> Tài liệu tuần 10 lịch sử. Đợt 6 chưa cho nghiệm thu lab/production; tham khảo [báo cáo](BAO_CAO_NGHIEM_THU_ZERO_TRUST.md), [khởi động](HUONG_DAN_KHOI_DONG.md) và [test](HUONG_DAN_KIEM_THU.md). Backup/restore/provisioning ở dưới chỉ thực hiện khi được phép riêng, không dùng cho kiểm thử trên dữ liệu thật.
+
 Ngày cập nhật 08/11/2026. Lab đã được áp dụng, chạy và kiểm thử; xem [kết quả thực tế](KET_QUA_KIEM_THU_2026_11_08.md). Chưa nghiệm thu thiết bị vật lý thứ hai hoặc phục hồi phối hợp toàn bộ các kho.
 
 ## Thứ tự chuẩn bị

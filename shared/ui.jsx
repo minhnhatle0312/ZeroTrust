@@ -1,14 +1,17 @@
-import React,{useEffect,useId,useRef,useState} from 'react';
-import Icon from '../web-a/src/icons.jsx';
+import React,{createContext,useContext,useEffect,useId,useRef,useState} from 'react';
+import Icon from './icons.jsx';
 import {matches,downloadCsv,roleLabels} from './data.mjs';
 import './ui.css';
 
+export const SectionContext=createContext(null);
+export const FrameContext=createContext(null);
 export function useSection(initial='overview'){
+  const supplied=useContext(SectionContext);
   const read=()=>window.location.hash.replace(/^#\/?/,'') || initial;
   const [section,setSection]=useState(read);
   useEffect(()=>{const change=()=>setSection(read());window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change);},[]);
   function navigate(id){if(read()===id)setSection(id);else window.location.hash='/'+id;}
-  return [section,navigate];
+  return supplied||[section,navigate];
 }
 export function Dialog({title,description,children,onClose,busy=false,wide=false}){
   const ref=useRef(),id=useId();
@@ -25,13 +28,13 @@ export function Search({value,onChange,label='Tìm kiếm',placeholder='Tìm tê
   return <label className="ui-search"><Icon name="search" size={18}/><input type="search" aria-label={label} placeholder={placeholder} value={value} onChange={e=>onChange(e.target.value)}/>{value&&<button type="button" aria-label="Xóa tìm kiếm" onClick={()=>onChange('')}><Icon name="close" size={15}/></button>}</label>;
 }
 export function ExportButton({filename='du-lieu.csv',columns,rows}){return <button className="ui-button secondary" disabled={!rows.length} onClick={()=>downloadCsv(filename,columns,rows)}><Icon name="download" size={17}/>Xuất CSV</button>;}
-export function DataTable({rows,columns,empty='Chưa có dữ liệu',name='Danh sách',initialSize=10}){
+export function DataTable({rows,columns,empty='Chưa có dữ liệu',emptyDescription,name='Danh sách',initialSize=10,resetKey='',scrollHint=false}){
   const [page,setPage]=useState(1),[size,setSize]=useState(initialSize),[sort,setSort]=useState(null);
-  useEffect(()=>setPage(1),[rows.length,size]);
+  useEffect(()=>setPage(1),[rows.length,size,resetKey]);
   let sorted=rows;
   if(sort){const column=columns.find(c=>c.key===sort.key);sorted=[...rows].sort((a,b)=>{const x=column.sortValue?column.sortValue(a):a[sort.key],y=column.sortValue?column.sortValue(b):b[sort.key];return(typeof x==='number'&&typeof y==='number'?x-y:String(x ?? '').localeCompare(String(y ?? ''),'vi',{numeric:true}))*(sort.desc?-1:1);});}
   const count=Math.max(1,Math.ceil(sorted.length/size)),current=Math.min(page,count),visible=sorted.slice((current-1)*size,current*size);
-  return <>{!rows.length?<Empty title={empty}/>:<><div className="ui-table-scroll"><table className="ui-table" aria-label={name}><thead><tr>{columns.map(c=><th key={c.key} scope="col" aria-sort={sort?.key===c.key?(sort.desc?'descending':'ascending'):undefined}>{c.sortable?<button onClick={()=>{setSort({key:c.key,desc:sort?.key===c.key?!sort.desc:false});setPage(1);}}>{c.label}<span aria-hidden="true">{sort?.key===c.key?(sort.desc?'↓':'↑'):'↕'}</span></button>:c.label}</th>)}</tr></thead><tbody>{visible.map((row,i)=><tr key={row.id || i}>{columns.map(c=><td key={c.key}>{c.render?c.render(row):row[c.key]}</td>)}</tr>)}</tbody></table></div><div className="ui-pagination"><span>{(current-1)*size+1}–{Math.min(current*size,rows.length)} trong {rows.length} kết quả</span><div><label>Số dòng <select aria-label="Số dòng mỗi trang" value={size} onChange={e=>setSize(Number(e.target.value))}>{[10,20,50].map(n=><option key={n}>{n}</option>)}</select></label><button className="ui-icon-button" aria-label="Trang trước" disabled={current===1} onClick={()=>setPage(current-1)}><span aria-hidden="true">‹</span></button><strong>{current} / {count}</strong><button className="ui-icon-button" aria-label="Trang sau" disabled={current===count} onClick={()=>setPage(current+1)}><span aria-hidden="true">›</span></button></div></div></>}</>;
+  return <>{!rows.length?<Empty title={empty}>{emptyDescription}</Empty>:<>{scrollHint&&<p className="workspace-scroll-hint">Cuộn ngang để xem đầy đủ các cột và thao tác.</p>}<div className="ui-table-scroll" role="region" aria-label={name+" · vùng bảng có thể cuộn"} tabIndex={0}><table className="ui-table" aria-label={name}><thead><tr>{columns.map(c=><th key={c.key} scope="col" aria-sort={sort?.key===c.key?(sort.desc?'descending':'ascending'):undefined}>{c.sortable?<button onClick={()=>{setSort({key:c.key,desc:sort?.key===c.key?!sort.desc:false});setPage(1);}}>{c.label}<span aria-hidden="true">{sort?.key===c.key?(sort.desc?'↓':'↑'):'↕'}</span></button>:c.label}</th>)}</tr></thead><tbody>{visible.map((row,i)=><tr key={row.id || i}>{columns.map(c=><td key={c.key}>{c.render?c.render(row):row[c.key]}</td>)}</tr>)}</tbody></table></div><div className="ui-pagination"><span>{(current-1)*size+1}–{Math.min(current*size,rows.length)} trong {rows.length} kết quả</span><div><label>Số dòng <select aria-label="Số dòng mỗi trang" value={size} onChange={e=>setSize(Number(e.target.value))}>{[10,20,50].map(n=><option key={n}>{n}</option>)}</select></label><button className="ui-icon-button" aria-label="Trang trước" disabled={current===1} onClick={()=>setPage(current-1)}><span aria-hidden="true">‹</span></button><strong>{current} / {count}</strong><button className="ui-icon-button" aria-label="Trang sau" disabled={current===count} onClick={()=>setPage(current+1)}><span aria-hidden="true">›</span></button></div></div></>}</>;
 }
 export function StatCard({label,value,detail,icon='grid',tone='mint',onClick}){
   const content=<><span className={'ui-stat-icon '+tone}><Icon name={icon} size={21}/></span><span className="ui-stat-text"><span>{label}</span><strong>{value ?? '—'}</strong>{detail&&<small>{detail}</small>}</span>{onClick&&<Icon name="arrow" size={17}/> }</>;
@@ -41,13 +44,16 @@ export function FeatureGrid({items,onNavigate}){
   return <div className="ui-feature-grid">{items.map(item=>{const content=<><span className={'ui-feature-icon '+(item.tone || 'mint')}><Icon name={item.icon || 'grid'} size={23}/></span><div><strong>{item.label}</strong><p>{item.description}</p></div><Icon name="arrow" size={18}/></>;return item.href?<a className="ui-feature" key={item.id} href={item.href}>{content}</a>:<button className="ui-feature" key={item.id} onClick={()=>onNavigate(item.id)}>{content}</button>;})}</div>;
 }
 export function Frame({app='Workspace',profile,items,section,onNavigate,applications,onRefresh,onLogout,loading,notifications,children}){
+  const unified=useContext(FrameContext);
+  if(unified){items=unified.items;section=unified.section;onNavigate=unified.navigate;applications=unified.applications;}
   const [dialog,setDialog]=useState(null),[search,setSearch]=useState('');
   const [session,setSession]=useState(null);
   useEffect(()=>{const receive=e=>setSession(e.detail);window.addEventListener('iam:session',receive);return()=>window.removeEventListener('iam:session',receive);},[]);
   useEffect(()=>{const listener=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(document.querySelector('dialog[open]'))return;setSearch('');setDialog('search');}};window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);},[]);
+  useEffect(()=>{if(app!=='Workspace')return;const frame=requestAnimationFrame(()=>document.getElementById('main-content')?.focus({preventScroll:true}));return()=>cancelAnimationFrame(frame);},[section,app]);
   function navigate(id){onNavigate(id);setDialog(null);}
   const navigation=<nav aria-label={app==='Security'?'Điều hướng bảo mật':'Điều hướng'}>{items.map((item,i)=><React.Fragment key={item.id}>{item.group&&items[i-1]?.group!==item.group&&<p className="shell-nav-label">{item.group}</p>}<button className={section===item.id?'active':''} aria-label={item.label} aria-current={section===item.id?'page':undefined} onClick={()=>navigate(item.id)}><Icon name={item.icon || 'grid'} size={20}/><span>{item.label}</span>{item.count>0&&<b>{item.count}</b>}</button></React.Fragment>)}</nav>;
-  const brand=<a className="shell-brand" href="#/overview" aria-label={'Nhịp '+app}><span><Icon name={app==='Security'?'shield':'clock'} size={25}/></span><strong>nhịp<small>{app}</small></strong><i/></a>;
+  const brand=<a className="shell-brand" href={unified?'#/work/overview':'#/overview'} aria-label={'Nhịp '+app}><span><Icon name={app==='Security'?'shield':'clock'} size={25}/></span><strong>nhịp<small>{app}</small></strong><i/></a>;
   return <div className={'shell app-'+app.toLowerCase()}>
     <a className="skip-link" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus();}}>Đến nội dung chính</a>
     <aside className="shell-sidebar">{brand}<button className="shell-workspace" onClick={()=>setDialog('apps')} aria-label="Chuyển ứng dụng"><span className="shell-workspace-icon"><Icon name="grid" size={18}/></span><span><strong>{app==='Security'?'Quản trị & bảo mật':'Không gian làm việc'}</strong><small>Chuyển ứng dụng</small></span><span aria-hidden="true">⌄</span></button>{navigation}<div className="shell-sidebar-bottom"><div className="shell-protected"><Icon name="shield" size={17}/><span>Danh tính đã được xác thực</span></div><div className="shell-person"><span className="shell-avatar">{(profile?.name || 'N').slice(0,1)}</span><span><strong>{profile?.name || 'Đang kết nối…'}</strong><small>{roleLabels[profile?.role] || 'Xác thực tài khoản'}</small></span></div></div></aside>

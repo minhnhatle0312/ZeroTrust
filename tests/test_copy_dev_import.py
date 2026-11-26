@@ -1,0 +1,90 @@
+import contextlib
+import io
+import json
+from pathlib import Path
+import runpy
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
+import copy_dev_import_check as checks
+import copy_dev_import_realm as provision
+from copy_dev_health import ISSUER
+from copy_dev_prepare import documents
+from copy_dev_runtime import validate_documents
+
+
+class ImportTests(unittest.TestCase):
+    def setUp(self):
+        self.files = documents()
+        self.credentials = validate_documents(self.files)
+
+    def run_mock(self, replies):
+        with patch.object(provision, 'request', side_effect=replies) as api:
+            self.api = api
+            with contextlib.redirect_stdout(io.StringIO()):
+                provision.create_realm(self.files, self.credentials)
+
+    def test_no_create_without_authoritative_absence(self):
+        for status in (200, 301, 401, 403, 500):
+            with self.subTest(status=status), self.assertRaises(checks.guard.Stop):
+                self.run_mock([(200, {'access_token': 'fixture'}), (status, None)])
+            self.assertEqual(self.api.call_count, 2)
+
+    def test_no_retry_if_create_outcome_uncertain(self):
+        for failure in [(409, None), TimeoutError()]:
+            with self.assertRaises((TimeoutError, checks.guard.Stop)):
+                self.run_mock([(200, {'access_token': 'fixture'}), (404, None), failure])
+            self.assertEqual(self.api.call_count, 3)
+            args, kwargs = self.api.call_args
+            self.assertEqual(args, ('/admin/realms',))
+            self.assertEqual(kwargs['body'], self.files['keycloak/realm.json'].encode())
+
+    def test_created_requires_postcheck(self):
+        with self.assertRaisesRegex(checks.guard.Stop, 'POSTCHECK_REALM'):
+            self.run_mock([(200, {'access_token': 'fixture'}), (404, None), (201, None),
+                           (200, {'realm': 'other'})])
+        self.assertEqual(self.api.call_count, 4)
+
+    def test_complete_postcheck_and_missing_mapper(self):
+        realm = json.loads(self.files['keycloak/realm.json'])
+        for omit_mapper in (False, True):
+            replies = [(200, {'access_token': 'fixture'}), (404, None), (201, None),
+                       (200, realm), (200, realm['roles']['realm'])]
+            for client in realm['clients']:
+                returned = {**client, 'protocolMappers': []} if omit_mapper else client
+                replies.extend([(200, [{'id': 'fixture-id'}]), (200, returned)])
+            for user in realm['users']:
+                replies.extend([(200, user), (200, [{'name': user['realmRoles'][0]}])])
+            oidc = ISSUER + '/protocol/openid-connect/'
+            replies.extend([(200, []), (200, {'issuer': ISSUER, 'code_challenge_methods_supported': ['S256'],
+                            'authorization_endpoint': oidc+'auth', 'token_endpoint': oidc+'token',
+                            'jwks_uri': oidc+'certs'})])
+            if omit_mapper:
+                with self.assertRaisesRegex(checks.guard.Stop, 'POSTCHECK_AUDIENCE'):
+                    self.run_mock(replies)
+            else:
+                self.run_mock(replies)
+                self.assertEqual(self.api.call_count, len(replies))
+
+    def test_foreign_realm_never_authenticates(self):
+        realm = json.loads(self.files['keycloak/realm.json'])
+        realm['realm'] = 'master'
+        self.files['keycloak/realm.json'] = json.dumps(realm)
+        with self.assertRaises(checks.guard.Stop):
+            self.run_mock([])
+        self.api.assert_not_called()
+
+    def test_wrong_engine_never_inspects_containers(self):
+        with patch.object(checks.guard, 'read_command', return_value='"tcp://other"'), patch.object(checks, 'docker') as docker:
+            with self.assertRaisesRegex(checks.guard.Stop, 'WRONG_ENGINE'):
+                checks.inspect_stack({}, {}, 'fixture')
+            docker.assert_not_called()
+
+    def test_incomplete_create_flag_rejected_before_preflight(self):
+        with patch.object(sys, 'argv', ['import', '--create']), patch.object(checks, 'check') as preflight:
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+                runpy.run_path(provision.__file__, run_name='__main__')
+            self.assertEqual(stopped.exception.code, 2)
+            preflight.assert_not_called()

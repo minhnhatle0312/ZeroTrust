@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
-    "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 4174 --strictPort"
+    "dev": "node ../scripts/legacy_frontend.cjs",
+    "build": "node ../scripts/legacy_frontend.cjs",
+    "preview": "node ../scripts/legacy_frontend.cjs"
   },
   "dependencies": {
     "keycloak-js": "^26.2.0",

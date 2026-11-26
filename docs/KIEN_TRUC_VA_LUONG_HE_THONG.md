@@ -1,5 +1,7 @@
 # Kiến trúc và luồng hệ thống Nhịp IAM
 
+> Cập nhật Đợt 6: sơ đồ tuần 5–10 bên dưới là thiết kế; kết quả hiện hành và giới hạn lab xem [nghiệm thu](BAO_CAO_NGHIEM_THU_ZERO_TRUST.md). Giao diện/xác thực Đợt 2–5B và mô hình điều tra Đợt 4 được dùng trong source hiện tại. Không coi tồn tại sơ đồ là bằng chứng triển khai thật.
+
 Tài liệu thiết kế theo mã nguồn tuần 5–10, cập nhật 07/11/2026. Sơ đồ là minh họa thiết kế, **không phải bằng chứng đã chạy**.
 
 ## Thành phần và ranh giới tin cậy
@@ -228,3 +230,29 @@ erDiagram
 ## Quyết định và giới hạn thiết kế
 
 Chọn SQLite cho nghiệp vụ đang có, PostgreSQL riêng cho audit để chuyển đổi từng phần. Outbox tránh phụ thuộc tức thời vào availability của Audit Service nhưng cần dung lượng đĩa và backup. Retention, replay, late events, cache và restore phải được đo kiểm; chưa có số liệu đảm bảo không mất log, hiệu năng hoặc HA. Đây là mô hình IAM theo hướng Zero Trust, chưa phải triển khai đầy đủ kiến trúc Zero Trust doanh nghiệp.
+
+
+## Mô hình điều tra sau Đợt 4–6
+
+Web B đọc hai kho riêng nhưng dùng `detail.schemaVersion=1`. Facts, exact-source evidence, analyst assessment, system/analyst proposal, recorded execution và analyst verification có nguồn gốc riêng. API điều tra không thực hiện hành động lên tài khoản/phiên.
+
+```mermaid
+flowchart LR
+  E[Sự kiện nguồn có ID] --> L[Liên kết bằng chứng chính xác]
+  L --> I[Incident có version]
+  I --> H[History before/after + actor/time server]
+  I --> V[Verification có probe độc lập]
+  X[Nhật ký hành động đã thực thi] --> I
+  I --> B[Web B: xem hoặc yêu cầu ghi có quyền]
+  B --> C[Backend: RBAC + scope + CAS + kiểm tra bằng chứng]
+  C --> I
+  C --> R[resolution.verified chỉ khi đủ điều kiện]
+```
+
+SQLite giữ direct link trong `alert_evidence`, current metadata trong alerts và history trong `alert_history`; PostgreSQL có `incident_evidence`, investigation và incident_history. Không có foreign key hoặc transaction phân tán giữa hai DB. 503 sau commit từ xa có thể xảy ra; client không tự retry mutation.
+
+Retention SQLite Đợt 6 giữ source được direct link hoặc metadata/history trích dẫn, kể cả lịch sử verification cũ. Dọn các log không được trích dẫn vẫn theo thời hạn cũ và transaction; không chạy pruning/migration trên lab trong lượt này. Bằng chứng đã bị mất từ trước không được tái tạo giả.
+
+## Phạm vi Zero Trust còn thiếu bằng chứng
+
+Kiểm chứng source có JWT/client/role/team/owner, account/session, hold và audit; kiểm thử cô lập không xác nhận effective policy của realm hiện tại. Chưa có bằng chứng mới về TOTP thật, CA từ máy thứ hai, quyền service account live, posture thiết bị, workload identity/mTLS hoặc HA/khôi phục vận hành. Xem ma trận yêu cầu và rủi ro trong báo cáo nghiệm thu; không gắn tỷ lệ hoặc chứng nhận Zero Trust chỉ từ số test PASS.
