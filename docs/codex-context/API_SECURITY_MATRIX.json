@@ -1,0 +1,1663 @@
+[
+  {
+    "method": "GET",
+    "path": "/health",
+    "authenticated": false,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Public health/readiness; no business records",
+    "authenticationFailure": null,
+    "excludedRoleStatus": null,
+    "audit": "No business audit",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/ready",
+    "authenticated": false,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Public health/readiness; no business records",
+    "authenticationFailure": null,
+    "excludedRoleStatus": null,
+    "audit": "No business audit",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/profile",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/attendance",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/attendance/check-in",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/attendance/check-out",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/corrections",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Own requests only; cancel requires owner and pending state",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/corrections",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Own requests only; cancel requires owner and pending state",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/team",
+    "authenticated": true,
+    "roles": [
+      "manager",
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Manager: own team; Admin: all teams; userId filter must be in scope",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/corrections/:id",
+    "authenticated": true,
+    "roles": [
+      "manager",
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Manager own team/Admin; no self-review; pending state required",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared role; see registered handler for data scope",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/alerts/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/security/alerts/:id",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/users",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/users/:id/actions",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/keycloak",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/manager",
+    "authenticated": true,
+    "roles": [
+      "manager",
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared role; see registered handler for data scope",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared role; see registered handler for data scope",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/audit",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared role; see registered handler for data scope",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/avatar",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/avatar",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/me/avatar",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/profile",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/me/profile",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/users/:id/profile",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/users/:id/profile",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/devices",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Own devices via authenticated staff ID, including Admin and Auditor; mutations cannot assign owner or trust; rename/revoke require current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/devices",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Own devices via authenticated staff ID, including Admin and Auditor; mutations cannot assign owner or trust; rename/revoke require current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/devices/:id",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Own devices via authenticated staff ID, including Admin and Auditor; mutations cannot assign owner or trust; rename/revoke require current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/me/devices/:id",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Own devices via authenticated staff ID, including Admin and Auditor; mutations cannot assign owner or trust; rename/revoke require current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/devices/:id/revoke",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Own devices via authenticated staff ID, including Admin and Auditor; mutations cannot assign owner or trust; rename/revoke require current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/devices/:id/enrollments",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Authenticated owner only; one-use enrollment and session-bound P-256 proof; revocation requires current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/device-enrollments/inspect",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Authenticated owner only; one-use enrollment and session-bound P-256 proof; revocation requires current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/device-enrollments/challenge",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Authenticated owner only; one-use enrollment and session-bound P-256 proof; revocation requires current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/device-enrollments/complete",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Authenticated owner only; one-use enrollment and session-bound P-256 proof; revocation requires current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/devices/:id/credentials/:keyId/revoke",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Authenticated owner only; one-use enrollment and session-bound P-256 proof; revocation requires current version",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/events",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/events/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/login-events",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/alert-list",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/alerts/:id/context",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/summary",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/sync",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/users",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/users/:id",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/admin/users/:id",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/users/:id/reset-password",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/users/:id/sessions",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/sessions",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/users/:id/sessions/revoke",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/sessions/revoke",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/notifications",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Notification visibility by owner/role/team; read markers belong to authenticated staff",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/notifications/read-all",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Notification visibility by owner/role/team; read markers belong to authenticated staff",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/notifications/:id/read",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Notification visibility by owner/role/team; read markers belong to authenticated staff",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/corrections/:id/cancel",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Own requests only; cancel requires owner and pending state",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/security",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/users/:id/security",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/users/:id/mfa/recovery",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/health",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/analytics",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/access-matrix",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/workspace",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/actions",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/users/:id/reconciliation",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/users/:id/actions/:actionId/retry",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Admin; handler-specific protected target, identity binding, version and MFA requirements",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/directory",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/directory/users",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/directory/mappings",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/directory/jobs",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/directory/sync",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/me/access",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/access/requests",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/me/access/requests/:id/cancel",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Authenticated staff only; identity comes from verified claims/binding, never client userId",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/governance/approvals",
+    "authenticated": true,
+    "roles": [
+      "manager",
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Approver scope and separation of duties; state/version checks in governance handler",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/governance/requests/:id/decision",
+    "authenticated": true,
+    "roles": [
+      "manager",
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Approver scope and separation of duties; state/version checks in governance handler",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/access/resources/:resource",
+    "authenticated": true,
+    "roles": [
+      "employee",
+      "manager",
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": false,
+    "scope": "Effective grant and resource policy; authenticated identity only",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": null,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/governance",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/governance/workflows",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/governance/workflows/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/governance/workflows/:id/observed",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/governance/workflows",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/governance/workflows/:id/decision",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/governance/workflows/:id/execute",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/governance/reviews",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/governance/reviews",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/governance/reviews/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/governance/review-items/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/governance/matrix",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/health",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/events",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/summary",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/incidents",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/operations",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/events/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/incidents/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/detection/status",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/detection/results",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/detection/evaluations",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/detection/run",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/detection/evaluate",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/detection/config",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "GET",
+    "path": "/api/security/central/detection/evaluations/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/detection/labels/:id",
+    "authenticated": true,
+    "roles": [
+      "admin",
+      "auditor"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/incidents/:id",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/settings",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/retention",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/retry",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  },
+  {
+    "method": "POST",
+    "path": "/api/security/central/backfill",
+    "authenticated": true,
+    "roles": [
+      "admin"
+    ],
+    "explicitRoleGuard": true,
+    "scope": "Declared monitoring/admin roles; handler-specific record/version/workflow checks; Auditor writes only where explicitly granted",
+    "authenticationFailure": 401,
+    "excludedRoleStatus": 403,
+    "audit": "ALLOW via send/mutate on success; DENY via error handler; no bearer/body/query secrets",
+    "businessStatuses": "Success and 400/403/404/409/429/503 depend on handler, valid fixture and service state; not blanket ALLOW coverage"
+  }
+]

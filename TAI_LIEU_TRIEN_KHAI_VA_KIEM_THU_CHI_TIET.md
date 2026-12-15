@@ -1,5 +1,7 @@
 # IAM-ZeroTrust — Tài liệu triển khai, vận hành và tái hiện lỗi
 
+> Tài liệu triển khai lịch sử trước Đợt 6. Dùng [khởi động hiện hành](docs/HUONG_DAN_KHOI_DONG.md), [test an toàn](docs/HUONG_DAN_KIEM_THU.md) và [nghiệm thu](docs/BAO_CAO_NGHIEM_THU_ZERO_TRUST.md) làm điểm bắt đầu. Các bước setup/restore/đổi tài khoản/tạo lỗi bên dưới có tác động, không chạy trên lab đang sử dụng để kiểm thử.
+
 Ngày tổng hợp: **04/11/2026, giờ Việt Nam (UTC+7)**.
 
 Tài liệu này tổng hợp những phần đã triển khai trong mã nguồn hiện tại, cách chạy từ đầu, cách sử dụng từng chức năng, cách chủ động tạo tình huống lỗi để kiểm tra cơ chế chặn và cách tìm nguyên nhân. Nội dung bao gồm nền tảng các tuần trước, **tuần 4 — Web B và SSO**, cùng các phần giao diện/API đã bổ sung.

@@ -1,0 +1,12 @@
+.attendance-qr-panel{margin-block:0 1.5rem;max-width:100%;min-width:0}
+.attendance-camera{margin-block:0 1.5rem;padding:1rem;border:1px solid var(--border,#cbd9d0);border-radius:16px;min-width:0;overflow-wrap:anywhere}
+.attendance-camera video{display:block;width:100%;max-width:480px;max-height:50dvh;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#142b23;margin:1rem auto}
+.attendance-camera .ui-button{max-width:100%;white-space:normal;min-height:44px}
+.attendance-qr{display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;max-width:100%;min-width:0}
+.attendance-qr>svg{display:block;flex:0 1 224px;width:224px;max-width:100%;height:auto;aspect-ratio:1;background:#fff}
+.attendance-qr-content{flex:1 1 230px;min-width:0;overflow-wrap:anywhere}
+.attendance-qr-content p{line-height:1.6;margin:.65rem 0}
+.attendance-qr-content .ui-button{max-width:100%;white-space:normal;min-height:44px}
+.attendance-qr-content a,.attendance-qr-content small{display:block;margin-top:.8rem}
+.attendance-qr-content small{color:#64746a;line-height:1.5}
+@media(max-width:540px){.attendance-qr{justify-content:center;gap:1rem}.attendance-qr-content{flex-basis:100%}.attendance-qr-content .ui-button{width:100%}.attendance-qr>svg{width:min(224px,100%);flex-basis:auto}}

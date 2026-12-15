@@ -21,6 +21,8 @@ ATTRIBUTE = 'nhip.mfa.required'
 
 
 def restore(folder):
+    from identity_binding_guard import require_legacy_workspace
+    require_legacy_workspace(ROOT, read_env(ROOT / 'backend/.env'))
     folder = Path(folder).resolve()
     if not folder.is_relative_to((ROOT / 'backups').resolve()):
         raise RuntimeError('Select a backup inside this workspace backups directory.')

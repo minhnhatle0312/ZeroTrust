@@ -1,73 +1,67 @@
-# Nhịp IAM — Keycloak và Zero Trust
+# ZeroTrust — Nhịp Workspace và Nhịp Security
 
-> **08/11/2026:** đã chạy và sửa tích hợp tuần 5–10. [kết quả kiểm thử 08/11/2026](docs/KET_QUA_KIEM_THU_2026_11_08.md). Hệ thống lab: `https://10.0.130.254:8443/`.
+## Báo cáo tổng kết đồ án — 15/12/2026
 
-Lab quản lý danh tính với Keycloak, Web A chấm công và Web B giám sát an ninh. Tiến độ theo từng giai đoạn ở [tiendo.md](tiendo.md).
+- [Bản Word](word/BaoCaoDoAnCuoiKy_LeMinhNhat_NguyenMinhTuan.docx) và [bản PDF](word/BaoCaoDoAnCuoiKy_LeMinhNhat_NguyenMinhTuan.pdf).
+- Bổ sung phân tích an ninh mạng, STRIDE, đối chiếu rủi ro API, 16 kịch bản tái lập và hướng dẫn xử lý sự cố.
+- [Kết quả mới](word/minh_chung/tong_ket/an_ninh_20261215/results.json): 237/237 ca Node trên 16 tệp; 3 bộ browser cô lập đạt. Không phải nghiệm thu iPhone/LDAP/SSO thật hoặc chứng nhận tuân thủ OWASP.
+- Chạy lại kiểm thử: `python word/collect_final_security.py`. Dựng Word: `python word/build_final_report.py`; cập nhật mục lục và xuất PDF bằng Microsoft Word: `powershell -NoProfile -File word/validate_final_report.ps1`. Cần Python với python-docx/Pillow, dependencies Node và Microsoft Word trên Windows.
+- Minh chứng đã lọc nằm trong `word/minh_chung/tong_ket`; log thô và dữ liệu runtime không đưa lên Git. Biểu mẫu ZIP HUTECH chưa tải được do HTTP 403; giới hạn đối chiếu mẫu được ghi ở Phụ lục D.
 
-**Cập nhật 07/11/2026:** đã làm tiếp source tuần **8 → 9 → 10**, có note sau từng tuần: Audit PostgreSQL, Python Detection và hồ sơ bàn giao. **Chưa build, kiểm thử hoặc áp dụng mã mới lên lab.** Xem [tổng hợp tuần 5–10](docs/TONG_HOP_TUAN_5_10.md), [báo cáo Word](docs/ban_giao/BaoCaoTongHop_IAM_Tuan5-10_DRAFT.docx) và [PowerPoint 15 slide](docs/ban_giao/BaoVe_IAM_Tuan5-10_DRAFT.pptx). Báo cáo/slide là bản thảo chưa có kết quả thực nghiệm mới.
+Hệ thống IAM cho Web A chấm công và Web B giám sát/điều tra bảo mật: React, Express, Keycloak/OIDC, SQLite nghiệp vụ, PostgreSQL Audit, Python Detection và LDAP federation.
 
-Đã bổ sung 19 API và các luồng: tạo/sửa nhân viên, đổi role/nhóm, mật khẩu tạm thời, kết thúc từng phiên, chuông thông báo, rút đơn, tra cứu audit theo ngày trên toàn bộ lịch sử đã lưu và cảnh báo đăng nhập Keycloak thất bại. Xem [chức năng và API](docs/CHUC_NANG_VA_API.md).
-
-| Thành phần | Vai trò |
-|---|---|
-| `web-a` | Nhịp Workspace — chấm công, đơn điều chỉnh, quản lý nhóm |
-| `web-b` | Nhịp Security — cảnh báo, nhật ký, quản lý tài khoản theo quyền |
-| `backend` | Xác minh JWT, RBAC, giới hạn theo ứng dụng, xác nhận phiên SSO, SQLite và audit |
-| `keycloak` / Docker Compose | Keycloak và PostgreSQL lưu danh tính |
-| `network/gateway.js` | Cổng HTTPS cho hai Web qua LAN/VPN riêng |
-| `audit` | Audit Service Python, PostgreSQL riêng, baseline detection và metrics |
-
-## Tuần 5 — mã nguồn đã bổ sung, chờ kiểm thử
-
-Đã thêm MFA/required actions, bảo mật hồ sơ, quản lý refresh/phiên, đối chiếu đồng bộ, collector checkpoint, lịch công và Analytics/ma trận quyền. Có công cụ backup–setup–rollback và profile Keycloak production-like độc lập. **Chưa chạy test/build hoặc áp dụng flow mới lên lab trong lượt triển khai này.** Số liệu kiểm thử cũ không xác nhận mã tuần 5.
-
-- [Chi tiết và cách áp dụng tuần 5](docs/TUAN_5_TRIEN_KHAI.md).
-- [Danh mục nghiệm thu để thực hiện sau](docs/TUAN_5_NGHIEM_THU.md).
-
-Chạy source bằng `python scripts/run_week5.py` (hoặc thêm `--network` sau khi cấu hình LAN). Áp dụng TOTP là bước riêng bằng `python scripts/setup_week5.py`, có backup bắt buộc và mặc định chọn hai user MFA riêng. Không tự áp dụng MFA khi chỉ chạy runner.
+**Đợt 6 (09/11/2026):** đã có source Đợt 1–5B, hồi quy cô lập và sửa lỗi retention làm mất bằng chứng tham chiếu. Docker Engine/lab chưa khả dụng trong lượt này. Không coi test giả lập là SSO/MFA/PostgreSQL thật đã đạt. Kết luận và số liệu: [Báo cáo nghiệm thu](docs/BAO_CAO_NGHIEM_THU_ZERO_TRUST.md).
 
 ## Bắt đầu
 
-**Tuần 6 đã có mã nguồn, chưa build/kiểm thử/áp dụng:** OpenLDAP LDAPS, federation READ_ONLY, đồng bộ nhóm/role và ba màn hình Directory trên Web B. Xem [triển khai tuần 6](docs/TUAN_6_TRIEN_KHAI.md) và [nghiệm thu để làm sau](docs/TUAN_6_NGHIEM_THU.md). Sau khi chủ động áp dụng LDAP, giữ Compose overlay để không mất truststore.
+**Dùng chung mạng, Docker chỉ trên máy chính:** xem [bật máy chủ, kết nối máy phụ và đổi Wi-Fi/hotspot](docs/CHAY_CHUNG_MANG_NOI_BO.md).
+Máy chính có lối tắt `http://localhost:15175`; máy phụ dùng địa chỉ HTTPS của máy chính.
+Mở cổng LAN cần PowerShell Administrator và cài CA công khai trên máy phụ.
 
-**Tuần 7 đã bổ sung mã nguồn ngày 06/11/2026, chưa build/kiểm thử/áp dụng:** quy trình Join/Change/Leave có phê duyệt và đối chiếu, yêu cầu quyền có thời hạn, review quyền, ma trận grant và timeline. Web A có yêu cầu/duyệt quyền; Web B có quản trị vòng đời, rà soát và xử lý đồng bộ. LDAP được ghi qua operator CLI theo yêu cầu đã duyệt, không ngầm sửa qua Keycloak READ_ONLY. Xem [triển khai tuần 7](docs/TUAN_7_TRIEN_KHAI.md) và [danh sách nghiệm thu](docs/TUAN_7_NGHIEM_THU.md).
+**Bổ sung thiết bị chính/App ID:** xem [luồng Keycloak, thiết bị và cảnh báo](docs/LUONG_KEYCLOAK_THIET_BI_CANH_BAO.md) để biết cách đăng ký, ghi nhớ 30 ngày, cài ứng dụng Android và phạm vi iOS. Thay đổi mới cần migration và cập nhật đồng bộ trước khi dùng trên môi trường vận hành.
 
-**Tuần 8–10:** xem [note tuần 8](docs/TUAN_8_TRIEN_KHAI.md), [note tuần 9](docs/TUAN_9_TRIEN_KHAI.md), [note tuần 10](docs/TUAN_10_TRIEN_KHAI.md). Khi bắt đầu triển khai đầy đủ, làm theo [bàn giao và vận hành](docs/BAN_GIAO_VA_VAN_HANH.md), dùng `scripts/run_week10.py` sau khi đã cấu hình LDAP/audit. Không chạy lại init/reset cho lab đã có dữ liệu.
+**Cài đặt trên máy mới:** đọc [khởi tạo máy mới](docs/KHOI_TAO_MAY_MOI.md) để provision IAM trước, xuất seed từ ID thực và kiểm tra bootstrap trước khi tạo SQLite. Không mang seed/SQLite của máy khác sang realm mới; không chạy setup trên DB đã hoạt động. Với năm tài khoản đang lệch ID, dùng [quy trình đối soát](docs/DOI_SOAT_ID_TAI_KHOAN_DEMO.md) có phê duyệt riêng.
 
-Yêu cầu Docker Desktop đang chạy, Node.js 22.19+, Python 3.11+. Cài dependencies trong `backend`, `web-a`, `web-b` bằng `npm.cmd ci`.
-
-```powershell
-python scripts/init_env.py
-python scripts/configure_network.py --local
-python scripts/run_week3.py
-```
-
-Mở Web A tại `http://localhost:5173/`, Web B tại `http://localhost:5174/`. Dùng các tài khoản demo và mật khẩu được tạo trong `.env` trên máy chủ. Web B chỉ dành cho `admin01` và `auditor01`; quản lý/nhân viên vẫn dùng Web A theo quyền.
-
-Để truy cập bằng máy khác, làm theo [kết nối hai máy qua HTTPS LAN/VPN](docs/KET_NOI_HAI_MAY.md), gồm tạo chứng chỉ, tin cậy CA và kiểm tra cổng mạng. Không sử dụng trực tiếp địa chỉ HTTP LAN cho PKCE.
-
-## Kiểm thử và tài liệu
-
-Giao diện có tổng quan admin riêng, thẻ chọn chức năng, tìm kiếm **Ctrl+K**, bảng có bộ lọc/phân trang/CSV và menu điện thoại. Xem [hướng dẫn giao diện và quản trị](docs/NANG_CAP_GIAO_DIEN.md). Trong chế độ HTTPS LAN, truy cập `/` để chọn ứng dụng và đi thẳng đến chức năng cần dùng.
+Tại `D:\ZeroTrust`, kiểm tra chỉ đọc rồi chạy hồi quy an toàn với dependencies đã có:
 
 ```powershell
-cd backend
-npm.cmd test
-cd ..
-python -m pip install --no-user --target .tools -r tests/requirements.txt
-python tests/week3_sso.py
-node --test tests/frontend.test.mjs
-python tests/frontend_ui.py
+python -B scripts/inspect_phase6.py
+python -B scripts/test_phase6.py
 ```
 
-Bộ trình duyệt yêu cầu hệ thống đang chạy, Chrome đã cài và các tài khoản demo sẵn sàng. Kết quả và ảnh lưu cục bộ trong `evidence/week3`; các tệp này được Git bỏ qua. Không lưu token, mật khẩu hoặc khóa TLS vào Git.
+Runner dùng SQLite trong bộ nhớ/thư mục test, endpoint synthetic loopback và build vào `.runtime/phase6-tests/build`. Không khởi động stack lab, nạp `.env` lab cho test hoặc ghi đè `web-a/dist`, `web-b/dist`. Cần Node.js 22.19+, Python 3.11+, dependencies Node ở ba ứng dụng và Chrome/Playwright driver cho browser tests. Xem [hướng dẫn kiểm thử](docs/HUONG_DAN_KIEM_THU.md).
 
-- [Web B và SSO — tuần 4](tuan4.md).
-- [Giao diện nâng cấp và hướng dẫn quản trị](docs/NANG_CAP_GIAO_DIEN.md).
-- [Chức năng mới, nút thao tác và 19 API](docs/CHUC_NANG_VA_API.md).
-- [Chấm công, quản trị và các giới hạn tuần 2](tuan2.md).
-- [Hướng dẫn chạy nhanh](CHAY_NHANH.md).
-- [Kịch bản bảo mật tuần 2](docs/KIEM_THU_BAO_MAT_TUAN_2.md).
-- [Tiến độ đồ án](tiendo.md).
+Vận hành hệ thống có dữ liệu: đọc [hướng dẫn khởi động](docs/HUONG_DAN_KHOI_DONG.md) hoặc [chạy nhanh](CHAY_NHANH.md). Khởi động Backend có thể chạy migration, collector và xử lý pending; không phải kiểm tra chỉ đọc. Không dùng init/setup/reset/restore để làm test đạt trên lab đang sử dụng.
 
-Đây là lab nội bộ. Các giai đoạn LDAP, JCL đầy đủ, MFA OTP, Python Detection và lưu audit tập trung được theo dõi riêng; không suy ra đã hoàn thành chỉ vì có giao diện bảo mật hoặc HTTPS.
+## Thành phần
+
+| Thành phần | Chức năng |
+|---|---|
+| `web-a` | Dashboard theo vai trò, chấm công, bảng công/CSV, đơn điều chỉnh, nhóm/phê duyệt, hồ sơ và phiên |
+| `web-b` | Dashboard, Audit/Detection, hai kho sự cố, bằng chứng/timeline, điều tra/đề xuất/liên kết hành động/kiểm chứng và công cụ quản trị |
+| `shared` | AuthGate, API client, shell, dialog/bảng, phân hệ chung |
+| `backend` | JWT/issuer/audience/azp, RBAC/team/owner, account/session checks, SQLite và audit outbox |
+| `keycloak`, `docker-compose.yml` | OIDC/PKCE/MFA theo cấu hình, PostgreSQL danh tính; compose cơ bản dùng development mode |
+| `audit` | PostgreSQL Audit riêng, sự cố version/history/evidence, Python baseline |
+| `directory`, `network`, `deploy` | LDAP/LDAPS, HTTPS gateway, profile production-like riêng chưa nghiệm thu production |
+
+Mật khẩu/OTP chỉ nhập tại Keycloak. Token giữ trong bộ nhớ adapter; Backend quyết định quyền và điều kiện đóng sự cố. Đề xuất không phải thực thi; chỉ `resolution.verified=true` xác nhận điều kiện khắc phục đã được Backend kiểm tra.
+
+## Tài liệu hiện hành
+
+- [Quản trị mở rộng, nhiệm vụ admin, sao lưu và nhật ký](docs/VAN_HANH_QUAN_TRI_NANG_CAO.md) — source bổ sung 14/12/2026, chưa kiểm thử/migration/triển khai theo yêu cầu.
+
+- [Chức năng, quyền và API](docs/CHUC_NANG_VA_API.md).
+- [Hướng dẫn Web A/Web B](docs/HUONG_DAN_SU_DUNG.md).
+- [API và quy trình sự cố](docs/API_VA_QUY_TRINH_SU_CO.md), [hợp đồng chi tiết Đợt 4](docs/API_SU_CO_DOT_4.md).
+- [Kiến trúc và ranh giới tin cậy](docs/KIEN_TRUC_VA_LUONG_HE_THONG.md).
+- [Lỗi và giới hạn](docs/LOI_VA_GIOI_HAN.md).
+- [Nghiệm thu và điều kiện trước triển khai](docs/BAO_CAO_NGHIEM_THU_ZERO_TRUST.md).
+
+Các báo cáo [1](docs/KET_QUA_KIEM_THU_DOT_1.md), [2](docs/KET_QUA_KIEM_THU_DOT_2.md), [3](docs/KET_QUA_KIEM_THU_DOT_3.md), [4](docs/KET_QUA_KIEM_THU_DOT_4.md), [5A](docs/KET_QUA_KIEM_THU_DOT_5A.md), [5B](docs/KET_QUA_KIEM_THU_DOT_5B.md) giữ nguyên như snapshot lịch sử. Minh chứng 08/11 hoặc hướng dẫn tuần cũ không thay nghiệm thu source hiện tại. MFA thật và HTTPS từ máy khách thứ hai cần bằng chứng riêng.
+
+## Dữ liệu và repository
+
+Không đưa `.env`, private key, SQLite/WAL/SHM, staff/audit runtime, backup hoặc browser storage lên Git/báo cáo. Bỏ tracking không xóa bản cũ trong lịch sử; cần đánh giá phạm vi chia sẻ riêng, không tự đổi khóa hoặc sửa lịch sử. Bộ đóng gói nằm ở `scripts/package_week10.py` và `tests/test_packaging.py`.
+
+Không reset database/realm, xóa Docker volumes, commit/push hoặc triển khai production tự động. Thao tác tài khoản, phiên và quyền chỉ được thử trong môi trường riêng có dữ liệu giả.

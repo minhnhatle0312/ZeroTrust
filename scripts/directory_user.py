@@ -32,6 +32,8 @@ def members(dn):
 
 
 def maintain(args):
+    from identity_binding_guard import require_legacy_workspace
+    require_legacy_workspace(ROOT, read_env(ROOT/'backend/.env'))
     config=json.loads((ROOT/'directory/directory-config.json').read_text(encoding='utf-8'))
     if not re.fullmatch(r'ldap-[a-zA-Z0-9._-]{1,45}',args.username):raise RuntimeError('Only explicitly named ldap-* identities are managed here.')
     if args.team and (not 2<=len(args.team.strip())<=80 or any(c in args.team for c in '\r\n\x00')):raise RuntimeError('Team must be 2–80 characters without control characters.')

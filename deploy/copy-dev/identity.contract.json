@@ -1,0 +1,37 @@
+{
+  "purpose": "Review contract only; not a realm export, not automatically imported",
+  "realm": "company-iam-copy-dev",
+  "publicIssuer": "http://localhost:18080/realms/company-iam-copy-dev",
+  "transportIssuer": "http://127.0.0.1:18080/realms/company-iam-copy-dev",
+  "clients": [
+    {
+      "clientId": "employee-portal",
+      "audience": "employee-api",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "pkceMethod": "S256",
+      "redirectUris": [
+        "http://localhost:15175/"
+      ],
+      "webOrigins": [
+        "http://localhost:15175"
+      ],
+      "postLogoutRedirectUris": [
+        "http://localhost:15175/"
+      ]
+    }
+  ],
+  "ldap": {
+    "url": "ldaps://ldap:636",
+    "baseDn": "dc=company,dc=local",
+    "usersDn": "ou=people,dc=company,dc=local",
+    "groupsDn": "ou=groups,dc=company,dc=local",
+    "bindDn": "cn=keycloak-reader,ou=services,dc=company,dc=local",
+    "editMode": "READ_ONLY",
+    "cachePolicy": "NO_CACHE",
+    "uuidLDAPAttribute": "entryUUID",
+    "backendSyncEnabled": false
+  }
+}

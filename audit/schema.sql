@@ -70,3 +70,19 @@ CREATE TABLE IF NOT EXISTS detection_evaluations (
   metrics JSONB NOT NULL, dataset_hash TEXT NOT NULL, sample_count INTEGER NOT NULL
 );
 ALTER TABLE detection_evaluations ADD COLUMN IF NOT EXISTS dataset JSONB NOT NULL DEFAULT '[]';
+
+-- Phase 4: additive only; existing incident states/history remain untouched.
+ALTER TABLE audit_incidents ADD COLUMN IF NOT EXISTS investigation JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE incident_history ADD COLUMN IF NOT EXISTS version INTEGER;
+ALTER TABLE incident_history ADD COLUMN IF NOT EXISTS request_id TEXT;
+ALTER TABLE incident_history ADD COLUMN IF NOT EXISTS change JSONB;
+CREATE UNIQUE INDEX IF NOT EXISTS incident_history_version ON incident_history(incident_id,version) WHERE version IS NOT NULL;
+CREATE TABLE IF NOT EXISTS incident_evidence (
+  incident_id TEXT NOT NULL REFERENCES audit_incidents(id),
+  event_ref TEXT NOT NULL,event_id TEXT REFERENCES audit_events(event_id) ON DELETE SET NULL,
+  relation TEXT NOT NULL CHECK(relation IN ('direct','investigation')),
+  PRIMARY KEY(incident_id,event_ref)
+);
+CREATE INDEX IF NOT EXISTS incident_evidence_event ON incident_evidence(event_id);
+CREATE TABLE IF NOT EXISTS incident_migrations(version INTEGER PRIMARY KEY,applied_at TIMESTAMPTZ NOT NULL DEFAULT now());
+INSERT INTO incident_migrations(version) VALUES(1) ON CONFLICT DO NOTHING;

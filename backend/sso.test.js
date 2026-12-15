@@ -24,6 +24,13 @@ async function fixture(role='auditor',options={}){
   const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
   return {store,async req(path,method='GET',claims={},headers={}){const response=await fetch('http://127.0.0.1:'+server.address().port+path,{method,headers:{Authorization:'Bearer '+await sign({realm_access:{roles:[role]},...claims}),...headers}});return{status:response.status,body:await response.json(),headers:response.headers};},async close(){await new Promise(r=>server.close(r));store.db.close();}};
 }
+for(const [name,claims] of [['future issued-at',{iat:Math.floor(Date.now()/1000)+3600}],['fractional issued-at',{iat:1.5}],['empty subject',{sub:''}],['future not-before',{nbf:Math.floor(Date.now()/1000)+3600}]]){
+ test('SSO production verifier: reject '+name,async()=>{const j=await ready,verify=await createVerifier({issuer,jwks:j.publicKey});await assert.rejects(()=>sign(claims).then(verify));});
+}
+test('SSO production verifier: reject a signature from an untrusted key',async()=>{
+ const j=await ready,other=await j.generateKeyPair('RS256'),verify=await createVerifier({issuer,jwks:other.publicKey});
+ await assert.rejects(()=>sign().then(verify));
+});
 function scenario(name,role,fn,options){test(name,async()=>{const f=await fixture(role,options);try{await fn(f);}finally{await f.close();}});}
 scenario('Web B: auditor can read security', 'auditor',async f=>assert.equal((await f.req('/api/security')).status,200));
 scenario('Web B: employee denied at backend despite valid token', 'employee',async f=>assert.equal((await f.req('/api/profile')).body.code,'DASHBOARD_ACCESS_DENIED'));

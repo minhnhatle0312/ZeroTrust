@@ -2,11 +2,29 @@ const { DatabaseSync } = require('node:sqlite');
 const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-function openStore(filename) {
-  if (filename !== ':memory:') fs.mkdirSync(path.dirname(filename), { recursive: true });
-  const db = new DatabaseSync(filename);
+const {pathToFileURL} = require('node:url');
+function auditResource(req) {
+  const resource = (req.originalUrl || req.path).split('?')[0];
+  // Enrollment material belongs in JSON. Redact unknown steps and path parameters
+  // even when authentication/validation rejects a malformed request before routing.
+  if (/^\/api\/me\/device-enrollments(?:\/|$)/i.test(resource)) {
+    const step = /^\/api\/me\/device-enrollments\/(inspect|challenge|complete)\/?$/i.exec(resource);
+    return '/api/me/device-enrollments/' + (step ? step[1].toLowerCase() : ':action');
+  }
+  if (/^\/api\/me\/devices\/[^/]+\/enrollments(?:\/|$)/i.test(resource)) return '/api/me/devices/:id/enrollments';
+  if (/^\/api\/me\/devices\/[^/]+\/credentials(?:\/|$)/i.test(resource)) return '/api/me/devices/:id/credentials/:keyId/revoke';
+  return resource.slice(0,180);
+}
+function openStore(filename,{initialize=true,existingOnly=false}={}) {
+  if(existingOnly && (initialize || filename===':memory:'))throw Error('EXISTING_DATABASE_REQUIRED');
+  if (filename !== ':memory:' && initialize) fs.mkdirSync(path.dirname(filename), { recursive: true });
+  if(filename!==':memory:'&&!initialize&&!fs.existsSync(filename))throw Error('EXISTING_DATABASE_REQUIRED');
+  // SQLite enforces mode=rw even if the file disappears between stat and open.
+  const db = new DatabaseSync(existingOnly ? pathToFileURL(filename).href+'?mode=rw' : filename);
   const migrateNotifications=!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='notifications'").get();
   db.function('fold',value=>String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase());
+  db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+  if(initialize){
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS staff (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL, team TEXT NOT NULL, role TEXT NOT NULL, disabled INTEGER NOT NULL DEFAULT 0, revoked_before INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS attendance (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES staff(id), day TEXT NOT NULL, check_in TEXT NOT NULL, check_out TEXT, late_minutes INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL, UNIQUE(user_id, day));
@@ -106,7 +124,12 @@ function openStore(filename) {
     );
   `);
   if(migrateNotifications)db.exec("INSERT INTO notifications(id,audience,title,body,section,created_at) SELECT 'legacy-alert:'||id,'security',kind,'Tài khoản: '||username,'alerts',updated_at FROM alerts WHERE status IN ('open','reviewing')");
+  require('./incidents').migrate(db);
+  require('./governance-control').installSchema(db);
+  require('./audit-integrity').installSchema(db);
+  }
   return {
+    schemaInitializationAllowed:initialize,
     db,
     one(sql, ...args) { return db.prepare(sql).get(...args); },
     all(sql, ...args) { return db.prepare(sql).all(...args); },
@@ -115,23 +138,28 @@ function openStore(filename) {
     notify({userId=null,audience='personal',title,body,section='overview',time=new Date().toISOString()}) {
       this.run('INSERT INTO notifications(id,user_id,audience,title,body,section,created_at) VALUES(?,?,?,?,?,?,?)',randomUUID(),userId,audience,title,body,section,time);
     },
-    alert({actorId=null,username='anonymous',kind,severity='medium',time=new Date().toISOString()}) {
+    alert({actorId=null,username='anonymous',kind,severity='medium',time=new Date().toISOString(),evidence=null}) {
       const old=this.one("SELECT id FROM alerts WHERE actor_id IS ? AND username=? AND kind=? AND status IN ('open','reviewing') AND updated_at>? AND updated_at<=? ORDER BY updated_at DESC LIMIT 1",actorId,username,kind,new Date(new Date(time).getTime()-600000).toISOString(),new Date(new Date(time).getTime()+600000).toISOString());
-      if(old)this.run("UPDATE alerts SET count=count+1,updated_at=MAX(updated_at,?),severity=CASE WHEN severity='high' OR ?='high' THEN 'high' ELSE severity END WHERE id=?",time,severity,old.id);
+      const id=old?.id || randomUUID();
+      if(old)this.run("UPDATE alerts SET count=count+1,version=version+1,last_observed_at=MAX(COALESCE(last_observed_at,created_at),?),updated_at=MAX(updated_at,?),severity=CASE WHEN severity='high' OR ?='high' THEN 'high' ELSE severity END WHERE id=?",time,time,severity,id);
       else {
-        this.run('INSERT INTO alerts(id,actor_id,username,kind,severity,created_at,updated_at) VALUES(?,?,?,?,?,?,?)',randomUUID(),actorId,username,kind,severity,time,time);
+        this.run('INSERT INTO alerts(id,actor_id,username,kind,severity,created_at,updated_at,detected_at,last_observed_at) VALUES(?,?,?,?,?,?,?,?,?)',id,actorId,username,kind,severity,time,time,new Date().toISOString(),time);
         this.notify({audience:'security',title:kind,body:'Tài khoản: '+username,section:'alerts',time});
       }
+      if(evidence){if(!['events','identity_events'].includes(evidence.source))throw Error('Invalid alert evidence source');this.run('INSERT OR IGNORE INTO alert_evidence(alert_id,source,event_id) VALUES(?,?,?)',id,evidence.source,String(evidence.id));}
+      return id;
     },
     event(req, status, reason, target = null) {
+      if(!db.isTransaction)return this.tx(()=>this.event(req,status,reason,target));
       const time = new Date().toISOString(), u = req.staff;
       const claims=req.claims || {};
       const sessionRef=claims.sid?require('node:crypto').createHash('sha256').update(String(claims.sid)).digest('hex').slice(0,24):null;
-      this.run('INSERT INTO events(request_id,time,actor_id,username,method,path,status,decision,reason,target,client_id,ip_address,role,session_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', req.requestId,time,u?.id || null,u?.username || 'anonymous',req.method,(req.originalUrl || req.path).split('?')[0].slice(0,180),status,status < 400 ? 'ALLOW' : 'DENY',reason,target,claims.azp || null,String(req.ip || req.socket?.remoteAddress || '').slice(0,80) || null,u?.role || null,sessionRef);
-      const kinds = { INSUFFICIENT_ROLE:['Vượt quyền chức năng','high'], CROSS_TEAM:['Truy cập khác nhóm','high'], NOT_OWNER:['Truy cập dữ liệu người khác','high'], INVALID_TOKEN:['Token không hợp lệ','medium'], SESSION_REVOKED:['Sử dụng phiên đã thu hồi','high'], ACCOUNT_DISABLED:['Tài khoản đã khóa','high'], FIELD_NOT_ALLOWED:['Chèn trường ngoài cho phép','medium'], RATE_LIMIT:['Tần suất truy cập cao','medium'], ORIGIN_DENIED:['Nguồn truy cập không cho phép','medium'], SELF_APPROVAL:['Tự duyệt đơn của mình','high'], CLIENT_SCOPE_DENIED:['Truy cập ngoài phạm vi ứng dụng','high'], DASHBOARD_ACCESS_DENIED:['Truy cập Web B trái quyền','high'], MFA_SETUP_REQUIRED:['Chưa hoàn tất thiết lập MFA','medium'], REQUIRED_ACTION_PENDING:['Chưa hoàn tất xác thực bắt buộc','medium'] };
+      const recorded=this.run('INSERT INTO events(request_id,time,actor_id,username,method,path,status,decision,reason,target,client_id,ip_address,role,session_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', req.requestId,time,u?.id || null,u?.username || 'anonymous',req.method,auditResource(req),status,status < 400 ? 'ALLOW' : 'DENY',reason,target,claims.azp || null,String(req.ip || req.socket?.remoteAddress || '').slice(0,80) || null,u?.role || null,sessionRef);
+      require('./audit-integrity').append(this,recorded.lastInsertRowid);
+      const kinds = require('./security-response').rules;
       if (kinds[reason]) {
         const [kind,severity] = kinds[reason];
-        this.alert({actorId:u?.id || null,username:u?.username || 'anonymous',kind,severity,time});
+        this.alert({actorId:u?.id || null,username:u?.username || 'anonymous',kind,severity,time,evidence:{source:'events',id:recorded.lastInsertRowid}});
       }
     },
   };

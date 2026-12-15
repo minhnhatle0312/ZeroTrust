@@ -1,0 +1,24 @@
+{
+  "stage": "offline-review-only",
+  "realm": "company-iam-copy-dev",
+  "clientId": "employee-portal",
+  "providerId": "4b791c84-fa67-51e0-adbc-e91ad0cd1300",
+  "providerEnabledDuringPreparation": false,
+  "candidateUserSearchFilter": "(&(uid=ldap-*)(employeeType=active)(!(employeeType=disabled)))",
+  "federatedAccountGate": {
+    "requireSingleValues": {"employeeType": "active", "businessCategory": "true"},
+    "requireVerifiedEntryUUID": true,
+    "unavailableOrAmbiguous": "deny"
+  },
+  "browserFlow": {
+    "requiredLoA": 2,
+    "acr": "2",
+    "requiredExecutions": ["password", "otp"],
+    "authenticationMethodReferences": ["pwd", "otp"],
+    "requiredActionForMissingOtp": "CONFIGURE_TOTP",
+    "accessTokenAmrMapper": "oidc-amr-mapper"
+  },
+  "groupRoot": "/directory",
+  "automaticallyAssignRoles": false,
+  "automaticSync": false
+}

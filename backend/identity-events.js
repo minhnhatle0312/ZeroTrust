@@ -3,10 +3,11 @@ const TYPES=new Set(['LOGIN','LOGIN_ERROR','LOGOUT','LOGOUT_ERROR','UPDATE_PASSW
 
 // Bound each query in time; commit the cursor with its page. An overlap on
 // completed windows deduplicates late records without skipping a failed page.
-function createIdentityCollector({store,identity,now=Date.now,batchSize=200,maxPages=10,sourceRetentionDays=7,overlapMs=60000,name='keycloak',fetchPage,persistCustom}) {
+function createIdentityCollector({store,identity,bindings,now=Date.now,batchSize=200,maxPages=10,sourceRetentionDays=7,overlapMs=60000,name='keycloak',fetchPage,persistCustom}) {
   if(!['keycloak','keycloak-admin'].includes(name))throw Error('Invalid collector name');
   let running=null;
-  store.run("INSERT OR IGNORE INTO collector_state(name) VALUES(?)",name);
+  if(store.schemaInitializationAllowed!==false)store.run("INSERT OR IGNORE INTO collector_state(name) VALUES(?)",name);
+  else if(!store.one('SELECT name FROM collector_state WHERE name=?',name))throw Error('COLLECTOR_SCHEMA_REQUIRED');
   const state={lastSuccess:null,lastError:null,imported:0,checkpoint:null,backlog:false,retryAt:null,gaps:0};
   function refresh() {
     const row=store.one("SELECT * FROM collector_state WHERE name=?",name);
@@ -23,11 +24,12 @@ function createIdentityCollector({store,identity,now=Date.now,batchSize=200,maxP
     const safe={time:stamp.toISOString(),type:e.type,userId:e.userId || null,username:String(e.username || '').slice(0,100),clientId:e.clientId || null,ipAddress:e.ipAddress || null,error:e.error || null};
     const id=e.id || createHash('sha256').update(JSON.stringify(safe)).digest('hex');
     if(store.one('SELECT id FROM identity_events WHERE id=?',id))return false;
-    const member=safe.userId?store.one('SELECT username FROM staff WHERE id=?',safe.userId):null;
+    const context=safe.userId&&bindings?.historical(safe.userId,stamp.getTime()/1000);
+    const member=safe.userId?store.one("SELECT username FROM staff WHERE id=? AND (identity_source='local' OR ?=1)",context?.staffId||safe.userId,context?1:0):null;
     const username=member?.username || safe.username || 'Chưa xác định';
     const sessionRef=e.sessionId?createHash('sha256').update(String(e.sessionId)).digest('hex').slice(0,24):null;
     store.run('INSERT INTO identity_events(id,time,type,user_id,username,client_id,ip_address,error,session_ref) VALUES(?,?,?,?,?,?,?,?,?)',id,safe.time,safe.type,safe.userId,username,safe.clientId,safe.ipAddress,safe.error,sessionRef);
-    if(e.type==='LOGIN_ERROR')store.alert({actorId:safe.userId,username,kind:'Đăng nhập Keycloak thất bại',severity:['user_temporarily_disabled','user_disabled'].includes(e.error)?'high':'medium',time:safe.time});
+    if(e.type==='LOGIN_ERROR')store.alert({actorId:safe.userId,username,kind:'Đăng nhập Keycloak thất bại',severity:['user_temporarily_disabled','user_disabled'].includes(e.error)?'high':'medium',time:safe.time,evidence:{source:'identity_events',id}});
     return true;
   }
   async function collect({force=false}={}) {

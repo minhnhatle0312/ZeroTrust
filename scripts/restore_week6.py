@@ -10,6 +10,8 @@ from configure_network import write_env
 
 
 def restore(folder):
+    from identity_binding_guard import require_legacy_workspace
+    require_legacy_workspace(ROOT, read_env(ROOT/'backend/.env'))
     folder=Path(folder).resolve()
     try:folder.relative_to((ROOT/'backups').resolve())
     except ValueError:raise RuntimeError('Choose the private backup directory inside this project.')

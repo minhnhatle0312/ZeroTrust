@@ -1,0 +1,19 @@
+{
+  "project": "zt-qr-lan",
+  "realm": "company-iam-qr-lan",
+  "publicIssuer": "https://${QR_LAN_IAM_FQDN}/realms/company-iam-qr-lan",
+  "transportIssuer": "https://127.0.0.1:38080/realms/company-iam-qr-lan",
+  "webOrigin": "https://${QR_LAN_WEB_FQDN}",
+  "client": {
+    "clientId":"employee-portal","publicClient":true,"standardFlowEnabled":true,
+    "implicitFlowEnabled":false,"directAccessGrantsEnabled":false,"serviceAccountsEnabled":false,
+    "pkceMethod":"S256","audience":"employee-api","signatureAlgorithm":"RS256",
+    "webOrigins":["https://${QR_LAN_WEB_FQDN}"],
+    "redirectUris":["https://${QR_LAN_WEB_FQDN}/"],
+    "postLogoutRedirectUris":["https://${QR_LAN_WEB_FQDN}/"]
+  },
+  "backendClientId":"qr-lan-control",
+  "syntheticStaffOnly":true,
+  "ldapFederationEnabled":false,
+  "enrollment":{"referenceBytes":32,"singleUse":true,"ttlSeconds":180,"challengeMaxSeconds":60,"ownerAndSessionRequired":true,"curve":"P-256","privateKeyExtractable":false,"linkedImpliesTrusted":false}
+}

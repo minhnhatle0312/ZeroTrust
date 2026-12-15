@@ -1,3 +1,13 @@
 .local
 __pycache__
 *.pyc
+.env*
+*.key
+*.pem
+*.p12
+*.pfx
+*.sqlite*
+*.db*
+*.bak
+*.backup
+credentials*.json

@@ -1,0 +1,48 @@
+{
+  "admin": {"disabled":true},
+  "logging": {"logs":{"default":{"level":"WARN","exclude":["http.log.access","http.log.error"]}}},
+  "apps": {
+    "tls": {"certificates":{"load_files":[{
+      "certificate":"${QR_LAN_RUNTIME_ROOT}/tls/edge-chain.pem",
+      "key":"${QR_LAN_RUNTIME_ROOT}/tls/edge-key.pem"
+    }]}},
+    "http": {"servers":{"qr_lan":{
+      "listen":["${QR_LAN_BIND_IPV4}:443"], "protocols":["h1","h2"],
+      "strict_sni_host":true, "automatic_https":{"disable":true},
+      "tls_connection_policies":[{"match":{"sni":["${QR_LAN_WEB_FQDN}","${QR_LAN_IAM_FQDN}"]},"protocol_min":"tls1.2"}],
+      "routes":[
+        {
+          "match":[{"host":["${QR_LAN_WEB_FQDN}"],"remote_ip":{"ranges":["${QR_LAN_CLIENT_CIDR}"]},"path":["/api/*"]}],
+          "handle":[{"handler":"reverse_proxy","upstreams":[{"dial":"127.0.0.1:33001"}],
+            "headers":{"request":{"delete":["Forwarded","X-Real-IP"],"set":{
+              "Host":["${QR_LAN_WEB_FQDN}"],"X-Forwarded-For":["{http.request.remote.host}"],
+              "X-Forwarded-Proto":["https"],"X-Forwarded-Host":["${QR_LAN_WEB_FQDN}"],"X-Forwarded-Port":["443"]
+            }}}
+          }], "terminal":true
+        },
+        {
+          "match":[{"host":["${QR_LAN_IAM_FQDN}"],"remote_ip":{"ranges":["${QR_LAN_CLIENT_CIDR}"]},
+            "path":["/realms/company-iam-qr-lan/.well-known/openid-configuration","/realms/company-iam-qr-lan/protocol/openid-connect/*","/realms/company-iam-qr-lan/login-actions/*","/resources/*"]}],
+          "handle":[{"handler":"reverse_proxy","upstreams":[{"dial":"127.0.0.1:38080"}],
+            "transport":{"protocol":"http","tls":{"server_name":"127.0.0.1","ca":{"provider":"file","pem_files":["${QR_LAN_RUNTIME_ROOT}/tls/iam-loopback-ca.pem"]}}},
+            "headers":{"request":{"delete":["Forwarded","X-Real-IP","X-Forwarded-Prefix","X-Forwarded-Client-Cert"],"set":{
+              "Host":["${QR_LAN_IAM_FQDN}"],"X-Forwarded-For":["{http.request.remote.host}"],
+              "X-Forwarded-Proto":["https"],"X-Forwarded-Host":["${QR_LAN_IAM_FQDN}"],"X-Forwarded-Port":["443"]
+            }}}
+          }], "terminal":true
+        },
+        {
+          "match":[{"host":["${QR_LAN_WEB_FQDN}"],"remote_ip":{"ranges":["${QR_LAN_CLIENT_CIDR}"]},"method":["GET","HEAD"],"path":["/","/enroll"]}],
+          "handle":[{"handler":"headers","response":{"set":{"Cache-Control":["no-store"],"Referrer-Policy":["no-referrer"],"X-Content-Type-Options":["nosniff"],"Permissions-Policy":["geolocation=(self)"]}}},
+            {"handler":"rewrite","uri":"/index.html"},{"handler":"file_server","root":"${QR_LAN_RUNTIME_ROOT}/web","canonical_uris":false}],
+          "terminal":true
+        },
+        {
+          "match":[{"host":["${QR_LAN_WEB_FQDN}"],"remote_ip":{"ranges":["${QR_LAN_CLIENT_CIDR}"]},"method":["GET","HEAD"],"path":["/assets/*"]}],
+          "handle":[{"handler":"file_server","root":"${QR_LAN_RUNTIME_ROOT}/web"}],"terminal":true
+        },
+        {"handle":[{"handler":"static_response","status_code":403}],"terminal":true}
+      ]
+    }}}
+  }
+}

@@ -56,7 +56,7 @@ def normalize(row):
     details = row.get('details') or {}
     if not isinstance(details, dict):
         raise ValueError('Invalid details')
-    safe = {key: short(details[key], 180) for key in ('role', 'method', 'error', 'resource_type') if key in details}
+    safe = {key: short(details[key], 180) for key in ('role', 'method', 'error', 'resource_type', 'target_user_id') if key in details}
     return (event_id, stamp(row['timestamp']), source, short(row.get('user_id')),
             short(row.get('username')), short(row.get('client_id')), short(row.get('session_id')),
             action, short(row.get('resource'), 300), decision, status,
@@ -80,9 +80,8 @@ def query_filter(q):
 
 
 def incident(db, event_id, rule, severity, summary):
-    key = hashlib.sha256((rule + ':' + event_id).encode()).hexdigest()
-    db.execute('INSERT INTO audit_incidents(id,event_id,rule,severity,summary) VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',
-               (key, event_id, rule, severity, summary))
+    from incidents import record_detection
+    return record_detection(db, event_id, rule, severity, summary)
 
 
 def rules(db, row, settings):
@@ -104,8 +103,9 @@ def rules(db, row, settings):
             # One incident per rule/identity/5-minute bucket, even after replay.
             bucket = str(int(end.timestamp()) // 300)
             key = hashlib.sha256((name + ':' + field + ':' + value + ':' + bucket).encode()).hexdigest()
-            db.execute('INSERT INTO audit_incidents(id,event_id,rule,severity,summary) VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING',
-                       (key, row['event_id'], name, 'medium', str(count) + ' events within five minutes; review before taking action.'))
+            from incidents import record_detection
+            related = db.execute('SELECT event_id FROM audit_events WHERE ' + field + '=%s AND timestamp BETWEEN %s AND %s AND ' + condition + ' ORDER BY timestamp,seq LIMIT 501', (value, end - timedelta(minutes=5), end)).fetchall()
+            record_detection(db, row['event_id'], name, 'medium', str(count) + ' events within five minutes; review before taking action.', key=key, evidence_ids=[r['event_id'] for r in related])
 
 
 def operation(db, body, action, details):
@@ -118,11 +118,14 @@ def operation(db, body, action, details):
 
 def dispatch(method, path, q, body):
     with connect() as db:
+        if path == '/incidents' or path.startswith('/incidents/'):
+            from incidents import api
+            return api(db, method, path, q, body, operation)
         if path.startswith('/detection/'):
             from detection_api import api
             return api(db, method, path, q, body, operation)
         if method == 'GET' and path == '/health':
-            return {'connected': True, 'storage': 'PostgreSQL', 'lastReceived': db.execute('SELECT max(received_at) AS t FROM audit_events').fetchone()['t'],
+            return {'connected': True, 'storage': 'PostgreSQL', 'capabilities': {'incidentSchemaVersion': 1}, 'lastReceived': db.execute('SELECT max(received_at) AS t FROM audit_events').fetchone()['t'],
                     'settings': db.execute('SELECT * FROM audit_settings WHERE id=1').fetchone()}
         if method == 'POST' and path == '/ingest':
             rows = body.get('events')
@@ -164,28 +167,6 @@ def dispatch(method, path, q, body):
             top = db.execute("SELECT user_id,username,count(*) AS count FROM audit_events WHERE " + where + " AND action='LOGIN_ERROR' GROUP BY user_id,username ORDER BY count(*) DESC LIMIT 10", args).fetchall()
             sources = db.execute('SELECT source,count(*) AS count FROM audit_events WHERE ' + where + ' GROUP BY source', args).fetchall()
             return {'daily': daily, 'topFailures': top, 'sources': sources}
-        if method == 'GET' and path == '/incidents':
-            state = q.get('state', 'open')
-            if state not in {'open', 'reviewing', 'resolved', 'false_positive'}:
-                raise ValueError('Invalid incident state')
-            offset = max(0, min(1000000, int(q.get('offset', 0))))
-            rows = db.execute('SELECT * FROM audit_incidents WHERE state=%s ORDER BY created_at DESC,id LIMIT 25 OFFSET %s', (state, offset)).fetchall()
-            return {'rows': rows, 'total': db.execute('SELECT count(*) AS n FROM audit_incidents WHERE state=%s', (state,)).fetchone()['n']}
-        if re.fullmatch(r'/incidents/[a-f0-9]{64}', path):
-            key = path.rsplit('/', 1)[1]
-            if method == 'GET':
-                return {'incident': db.execute('SELECT * FROM audit_incidents WHERE id=%s', (key,)).fetchone(),
-                        'history': db.execute('SELECT * FROM incident_history WHERE incident_id=%s ORDER BY id DESC LIMIT 100', (key,)).fetchall()}
-            if method == 'POST':
-                state, note = body.get('state'), short(body.get('note'), 500)
-                if state not in {'open', 'reviewing', 'resolved', 'false_positive'} or not note or len(note.strip()) < 10:
-                    raise ValueError('State and a note of 10 to 500 characters are required')
-                actor = operation(db, body, 'INCIDENT_REVIEW', {'id': key, 'state': state})
-                result = db.execute('UPDATE audit_incidents SET state=%s,version=version+1,updated_at=now() WHERE id=%s AND version=%s RETURNING id', (state, key, int(body['version']))).fetchone()
-                if not result:
-                    raise FileExistsError('Incident changed; reload before reviewing')
-                db.execute('INSERT INTO incident_history(incident_id,actor,state,note) VALUES(%s,%s,%s,%s)', (key, actor, state, note))
-                return {'message': 'Đã lưu kết luận điều tra.'}
         if method == 'POST' and path == '/settings':
             days, login, deny = (body.get(k) for k in ('retention_days', 'login_threshold', 'deny_threshold'))
             if any(type(v) is not int for v in (days, login, deny)) or not 0 <= days <= 3650 or not 2 <= login <= 1000 or not 2 <= deny <= 1000:
@@ -198,7 +179,7 @@ def dispatch(method, path, q, body):
             if days == 0:
                 raise ValueError('Retention is disabled')
             cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-            eligible = "timestamp<%s AND NOT EXISTS(SELECT 1 FROM audit_incidents i WHERE i.event_id=audit_events.event_id AND i.state IN ('open','reviewing'))"
+            eligible = "timestamp<%s AND NOT EXISTS(SELECT 1 FROM audit_incidents i WHERE i.state IN ('open','reviewing') AND (i.event_id=audit_events.event_id OR EXISTS(SELECT 1 FROM incident_evidence ie WHERE ie.incident_id=i.id AND ie.event_id=audit_events.event_id)))"
             count = db.execute('SELECT count(*) AS n FROM audit_events WHERE ' + eligible, (cutoff,)).fetchone()['n']
             if body.get('apply') is True:
                 if body.get('confirm') != 'DELETE_EXPIRED_AUDIT':

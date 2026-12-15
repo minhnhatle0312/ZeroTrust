@@ -1,0 +1,300 @@
+node --test --test-reporter=tap backend/security.test.js
+SOURCE_SHA256 4c6524775d4cad5830f8eb740e52dd363566e1d942e9b9be2214447070fb283d
+{"tests": 52, "pass": 52, "fail": 0, "skipped": 0}
+ok AUTH-01: no token is 401
+ok AUTH-02: malformed token is 401
+ok AUTH-03: wrong signature is 401
+ok AUTH: rejects expired
+ok AUTH: rejects wrong audience
+ok AUTH: rejects wrong issuer
+ok AUTH: rejects future nbf
+ok AUTH: rejects missing exp
+ok AUTH-09: unsigned JWT is denied
+ok AUTH-10: registered subject required
+ok AUTH-11: token role cannot overwrite employee registry
+ok RBAC-01: employee cannot access team/admin/security
+ok RBAC-02: auditor can read security, cannot manage users
+ok RBAC-03: manager cannot grant admin or disable accounts
+ok IDOR-01: employee cannot read another employee attendance
+ok IDOR-02: manager only receives own team
+ok IDOR-03: cross-team approval denied without modifying request
+ok IDOR-04: employee cannot approve own request
+ok IDOR-05: manager cannot approve own request
+ok ATT-01: check-out before check-in is 409
+ok ATT-02: check-in uses server identity and server time
+ok ATT-03: concurrent duplicate check-in creates exactly one record
+ok ATT-04: duplicate checkout denied
+ok ATT-05: client cannot forge user, timestamp or status
+ok REQ-01: same-team approval updates attendance and has audit trail
+ok REQ-02: rejection leaves attendance unchanged
+ok REQ-03: replayed approval is 409
+ok REQ-04: duplicate pending request denied
+ok REQ-05: future date, impossible date, reversed time, short reason denied
+ok REQ-06: mass assignment cannot auto-approve
+ok INJ-01: SQL/XSS text stays literal data
+ok INPUT-01: malformed JSON returns 400
+ok INPUT-02: payload over 16 KiB returns 413
+ok INPUT-03: malformed month and audit limit denied
+ok CSRF-01: foreign Origin cannot mutate even with valid token
+ok RATE-01: per-user rate limit returns 429
+ok AUDIT-01: failed audit rolls back attendance mutation
+ok AUDIT-02: denied role creates alert; no token/body in event
+ok ALERT-01: auditor cannot resolve alerts
+ok ALERT-02: admin can record investigation; a note alone does not prove remediation
+ok SESSION-01: revoke immediately rejects old valid JWT
+ok SESSION-02: disable blocks API and syncs identity provider
+ok SESSION-03: Keycloak outage still contains user locally
+ok SESSION-04: failed enable never unlocks locally
+ok SESSION-05: successful enable allows fresh JWT only
+ok SESSION-06: cannot lock self/admin
+ok MFA-01: requiring MFA revokes old JWT and requests identity action
+ok TIME-01: Vietnamese day boundary and late minutes use UTC+7
+ok RACE-01: simultaneous approve/reject permits one decision only
+ok RACE-02: cannot enable while a disable operation is in flight
+ok WEEK-01: recent-week data is independent of selected calendar month
+ok PERSIST-01: staff containment and attendance survive database reopen
+
+node --test --test-reporter=tap backend/sso.test.js
+SOURCE_SHA256 751e61ae2e57604f0bd61f140ce1ba155719d637bb51d5be6a42fac8587c1be6
+{"tests": 24, "pass": 24, "fail": 0, "skipped": 0}
+ok SSO: verify own audience for each OIDC client
+ok SSO: reject cross-client audience
+ok SSO: reject unknown client
+ok SSO: reject missing client
+ok SSO: reject missing sid
+ok SSO: reject wrong issuer
+ok SSO: reject expired token
+ok SSO production verifier: reject future issued-at
+ok SSO production verifier: reject fractional issued-at
+ok SSO production verifier: reject empty subject
+ok SSO production verifier: reject future not-before
+ok SSO production verifier: reject a signature from an untrusted key
+ok Web B: auditor can read security
+ok Web B: employee denied at backend despite valid token
+ok Web B: manager denied
+ok Web B: admin token cannot access attendance
+ok Web B: auditor cannot manage users
+ok Web B: admin may view users
+ok SSO: ended Keycloak session rejects still-valid JWT
+ok SSO: Keycloak outage fails closed with 503
+ok CORS: Web B exact origin allowed
+ok CORS: lookalike origin denied
+ok SSO: cache expires and discovers logout
+ok SSO: outage is not cached and simultaneous checks coalesce
+
+node --test --test-reporter=tap backend/api-policy.test.js
+SOURCE_SHA256 04d30015c0e7daf8c48dd84fd08ed1ca559b0ecad46ffa6d3d5d4833ad333fe2
+{"tests": 6, "pass": 6, "fail": 0, "skipped": 0}
+ok production JWT verifier rejects wrong issuer/audience/signature/expiry on every API method
+ok every registered API method rejects a missing or malformed bearer before business handlers
+ok every declared role guard rejects direct requests from all excluded roles
+ok public endpoints are explicit; unsupported API methods cannot execute a GET handler
+ok denied requests never audit success or retain body, query, bearer or cookie secrets
+ok failed business mutations audit DENY without an additional success event or data write
+
+node --test --test-reporter=tap backend/unified-access.test.js
+SOURCE_SHA256 cdbf26aa4350eb5465270c4c062d2d5c77729aa3deabedf05219bb499ba16dab
+{"tests": 4, "pass": 4, "fail": 0, "skipped": 0}
+ok unified employee-portal token: employee retains Backend boundaries
+ok unified employee-portal token: manager retains Backend boundaries
+ok unified employee-portal token: admin retains Backend boundaries
+ok unified employee-portal token: auditor retains Backend boundaries
+
+node --test --test-reporter=tap backend/identity-bindings.test.js
+SOURCE_SHA256 9daef2cafd6f822dfd91f3fa72d987d222c4001fe48089bba880bda1aaffcbde
+{"tests": 17, "pass": 17, "fail": 0, "skipped": 0}
+ok Keycloak account authority reads current user and effective realm roles for each decision
+ok a new effective admin role interrupts a multi-step IAM change before its next write
+ok resolve four remote subjects to unchanged local IDs; local roles preserved
+ok retired subjects, wrong issuer, username cannot authenticate
+ok missing evidence or invalid hash denies runtime and bootstrap validation
+ok orphan batch cannot be created; blank entry cannot be created
+ok binding changes during await are rejected
+ok wrong provider and future binding deny access
+ok historical resolution is interval-scoped and never authenticates retired subject
+ok local subject collision with binding blocked before provisioning
+ok local identity facade sends only current remote IDs to all account methods
+ok entryUUID mismatch blocks remote actions before any write
+ok schema is explicit; existing local-only databases require no migration
+ok latest remote login resolves by interval without rewriting stored user ID
+ok partial binding schema fails closed instead of using direct LDAP IDs
+ok same-subject binding cannot point to a different local profile
+ok account and session caches are issuer-scoped; invalidation clears only intended account
+
+node --test --test-reporter=tap backend/directory-errors.test.js
+SOURCE_SHA256 4f40a64e5449e7e7558c861e5d3027860b7bac12f5feb87676fb0c05e1cf2611
+{"tests": 14, "pass": 14, "fail": 0, "skipped": 0}
+ok disabled IAM account cannot be presented as active LDAP source
+ok LDAP outage generates high alert with source evidence and keeps existing staff
+ok four old UUID/provider collisions reproduce zero profiles and four errors without rekey or history loss
+ok verified links synchronize with MFA required and no error log; no automatic rekey/import
+ok one unverified collision does not prevent remaining verified identities from being processed
+ok remote read denial remains fail-closed and never logs exception details
+ok database error log is allowlisted and each failed profile update rolls back
+ok logging failure cannot abort the job or turn a failed identity into success
+ok missing-user revoke errors are not mislabeled as per-user import errors
+ok unverified fresh LDAP identities do not create staff or bindings
+ok Keycloak directory adapter reads group effective roles and direct roles with service auth, no sync write
+ok directory duplicate email and malformed source fail closed before remote writes
+ok account and directory adapter reject ambiguous mapped evidence
+ok provider observation requires the selected storage component and one enabled value
+
+node --test --test-reporter=tap backend/security-response.test.js
+SOURCE_SHA256 199049788a9e3abc200aa865b969949ac5de58b7602ecc6fdb7ef9093b62493d
+{"tests": 9, "pass": 9, "fail": 0, "skipped": 0}
+ok manual device containment revokes only target devices, cancels keys and retains containment if IAM fails
+ok live feed: denial produces high alert with linked evidence; repeated denial increases count
+ok live feed: employee/manager denied; auditor reads but cannot respond
+ok manual response: consent, incident target and version are required before any effects
+ok manual response: action linked atomically with review history; stale retry cannot execute twice
+ok manual response: Keycloak failure stays partial and local containment is retained
+ok manual response: protected admin remains protected and closure needs evidence
+ok manual response: closed incident and secret-bearing notes do not run containment
+ok manual response: missing source evidence does not allow account actions
+
+node --test --test-reporter=tap backend/governance-control.test.js
+SOURCE_SHA256 e3d9f16da1bf454f85d0aafc159bebab94700d7c0e7aac5cd7e000bc13fbadfc
+{"tests": 4, "pass": 4, "fail": 0, "skipped": 0}
+ok control denies employees; independent mandates restrict scope and expiry
+ok conflicting duties cannot be approved and mutation receipts reject duplicates
+ok review tasks require completed findings; reminders deduplicate; stale versions rejected
+ok audit chain detects event tampering
+
+node --test --test-reporter=tap backend/attendance-qr.test.js
+SOURCE_SHA256 51c42fa7a1f9101ef448f5072a9a66c579380d103b4de6f2abbaadc5c403c44d
+{"tests": 10, "pass": 10, "fail": 0, "skipped": 0}
+ok QR rotation invalidates the previous code and expiry does not revive it
+ok a successfully verified QR is one-use and remains bound to its owner device
+ok secondary device denied even with valid signing key
+ok altered signed location is rejected
+ok distance no longer gates a valid primary-device QR signature
+ok poor GPS accuracy no longer requires manual review
+ok network change compares actual attendance audit events and alerts without blocking QR
+ok stale position no longer prevents issuing QR
+ok changing primary cancels pending QR and rejects stale selection
+ok identity needs consent, stores hash and rejects duplicate active identity
+
+node --test --test-reporter=tap backend/device-enrollments.test.js
+SOURCE_SHA256 27b311789545f618224b51dc17a0a66ef75dd62b734839f7bfccef5f11b2053d
+{"tests": 30, "pass": 30, "fail": 0, "skipped": 0}
+ok no location
+ok poor accuracy
+ok far away
+ok QR across two sessions records once without GPS or distance gating, even with a site configured
+ok device API limits active registrations to three and restores capacity after revocation
+ok primary selection requires linked key and denies selecting another owner device
+ok attendance schema is explicit, transactional, idempotent and preserves enrolled devices
+ok attendance requires a separate signature bound to action, owner and live session
+ok expired
+ok key
+ok device
+ok attendance refuses expired challenges and revoked credentials or devices mid-flow
+ok signed attendance commits once per action, ties sanitized review and audit to the owner
+ok failed attendance audit rolls back clock and challenge consumption
+ok GPS uses uncertainty, age and the server site; no raw sample is retained
+ok challenge cannot outlive the GPS evidence or the JWT
+ok Unified signs its real enrollment key, asks for one location only on consent and recovers a manual receipt
+ok Unified phone controller pairs with the real Express fixture and rejects a different owner, stale QR and replay
+ok opaque QR, same owner across two sessions, successful link, audit and lost-response readback
+ok QR expiry and challenge expiry use exclusive server deadlines, capped by remaining QR lifetime
+ok reissuing a QR cancels the previous open proof and leaves only one open enrollment
+ok foreign owners, ended sessions, wrong session and invalid JWT cannot use the QR
+ok a challenge binds one key, reference and session; invalid proofs do not link a device
+ok device revocation during enrollment cancels challenges and invalidates the reference
+ok revoking a key preserves its tombstone, rejects reuse, and permits only a fresh key after re-enrollment
+ok audit failure rolls issuance, completion and both revocation operations back
+ok two simultaneous HTTP completions commit one key and one successful audit
+ok two independent worker connections contend for the same committed SQLite challenge
+ok device version change invalidates an outstanding signed challenge
+ok a deployed 6A.2 schema can serve the registry; enrollment requests never install missing tables
+
+node --test --test-reporter=tap backend/attendance-sessions.test.js
+SOURCE_SHA256 0a94ad500e38aec0cd58d60b539e62bc35c2b75441b83d885b6dd3eae67e0f1f
+{"tests": 2, "pass": 2, "fail": 0, "skipped": 0}
+ok session schema backfills legacy attendance and allows alternating in/out sessions
+ok open session prevents another entry and rejects a backward server timestamp
+
+node --test --test-reporter=tap backend/copy-dev-migrate.test.js
+SOURCE_SHA256 5f2277ef29e6d0efa038c26bde7f140453b4ae0a2b196fa82c26f507a1fa09e9
+{"tests": 12, "pass": 12, "fail": 0, "skipped": 0}
+ok identified fixture migration is idempotent and preserves staff
+ok missing, duplicate and mismatched identities cannot migrate
+ok partial malformed schema rolls back new tables
+ok foreign project and original paths rejected
+ok explicit device migration preserves populated legacy tables and repeats without writes
+ok wrong deployment ID blocks device migration before DDL
+ok an incompatible staff primary key fails before installing the registry
+ok 6A.1 fixture upgrades in place with preserved identities, versions and timestamps
+ok failed FK postcheck rolls all additive columns back to the populated 6A.1 schema
+ok incompatible device schema aborts the whole migration and preserves the conflicting object
+ok populated 6A.2 migrates to enrollment tables without DML or modifying the device schema
+ok partial or drifted enrollment schema blocks migration and rolls back earlier DDL
+
+node --test --test-reporter=tap backend/week5-10.test.js
+SOURCE_SHA256 79b6debf2761301983eb70f45c375f22d983b119fdbf688106cf34a378c452a6
+{"tests": 39, "pass": 39, "fail": 0, "skipped": 0}
+ok SECURITY: employee denied /api/security/central/health
+ok SECURITY: employee denied /api/security/central/events
+ok SECURITY: employee denied /api/security/central/detection/status
+ok SECURITY: employee denied /api/security/governance
+ok SECURITY: employee denied /api/security/directory
+ok SECURITY: employee denied /api/security/central/detection/run
+ok SECURITY: auditor cannot mutate settings
+ok SECURITY: auditor cannot mutate retry
+ok SECURITY: auditor cannot mutate retention
+ok SECURITY: auditor cannot mutate backfill
+ok SECURITY: auditor cannot mutate detection/run
+ok SECURITY: auditor cannot mutate detection/config
+ok SECURITY: auditor cannot mutate detection/evaluate
+ok MFA: enrollment required fails closed
+ok MFA: pending required action fails closed
+ok MFA: identity outage returns 503
+ok MFA recovery: stale administrator authentication rejected
+ok MFA recovery: administrator must have configured OTP
+ok MFA recovery: confirmed source update records mandatory enrollment and cutoff
+ok MFA recovery: source outage retains containment and partial history
+ok GOV: grant requires approval, manager scope and revocation
+ok GOV: cross-team approval and manager audit grant denied
+ok GOV: manager cannot act on stale employee role or after changing teams
+ok JCL: worker stops before remote writes if the target becomes an effective admin after reservation
+ok GOV: self approval denied and pending cancellation owner-only
+ok GOV: expired and changed-team grants denied
+ok JCL: local Join completes with MFA and no stored password
+ok JCL: Change revokes grants then Leave keeps account blocked
+ok JCL: outage preserves hold, blocks legacy mutations
+ok JCL: live target promotion prevents approval and execution of an already drafted workflow
+ok MFA recovery: effective admin and unavailable identity denied before local intent
+ok RBAC: permission descriptions match owner-only devices and existing security review roles
+ok reconciliation: stale form after external promotion cannot replay a partial action
+ok JCL: stale approval version and changed snapshot rejected
+ok AUDIT: event/outbox transaction rolls back together
+ok AUDIT: health exposes unavailable service and durable pending
+ok COLLECTOR: pagination/checkpoint and replay deduplicate
+ok LDAP: conflicting group membership and source outage fail closed
+ok AUDIT: ACK loss retains queue and replay keeps stable IDs
+
+node --test --test-reporter=tap backend/retention.test.js
+SOURCE_SHA256 a5702aef80b571bf02d890975d3e5788b28c3f4c17634480fb9d364e4954c027
+{"tests": 6, "pass": 6, "fail": 0, "skipped": 0}
+ok retention removes eligible uncited logs but keeps recent rows
+ok direct source evidence remains available for both open and closed incidents
+ok assessment, proposal and verification references protect follow-up evidence
+ok previous verification and assessment citations remain readable in history
+ok unreadable investigation metadata aborts pruning atomically
+ok invalid cutoff is rejected before any write
+
+node --test --test-reporter=tap shared/api-session.test.mjs
+SOURCE_SHA256 89e4b74c3c08cc26ad764e6ce5540079ec7f9cbcf8e8f69fe08aa060433efad0
+{"tests": 3, "pass": 3, "fail": 0, "skipped": 0}
+ok a transient business API failure does not revoke the authenticated workspace shell
+ok a business API 503 remains local to that operation
+ok session monitor tolerates one transient check failure and recovers on success
+
+node --test --test-reporter=tap web-unified/src/attendance-scan.test.mjs
+SOURCE_SHA256 470627425db5dca045c20c199815e5aafe79f86d83eea6896bebae370d25f971
+{"tests": 5, "pass": 5, "fail": 0, "skipped": 0}
+ok manual review reports source accuracy and actionable reasons, ignoring unknown text
+ok manual review and ambiguous replies never claim recorded attendance
+ok QR survives root OIDC callback in the same tab without leaking into URL
+ok expired or invalid QR cannot be restored
+ok unavailable tab storage gives a recoverable error

@@ -1,0 +1,1178 @@
+{
+  "date": "2026-12-15",
+  "scope": "Isolated fixtures; synthetic identities; no live LDAP/Keycloak or physical camera. Counts are Node test counts, not vulnerability coverage.",
+  "suites": [
+    {
+      "file": "backend/security.test.js",
+      "command": "node --test --test-reporter=tap backend/security.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 52,
+        "pass": 52,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "AUTH-01: no token is 401"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH-02: malformed token is 401"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH-03: wrong signature is 401"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH: rejects expired"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH: rejects wrong audience"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH: rejects wrong issuer"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH: rejects future nbf"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH: rejects missing exp"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH-09: unsigned JWT is denied"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH-10: registered subject required"
+        },
+        {
+          "status": "ok",
+          "name": "AUTH-11: token role cannot overwrite employee registry"
+        },
+        {
+          "status": "ok",
+          "name": "RBAC-01: employee cannot access team/admin/security"
+        },
+        {
+          "status": "ok",
+          "name": "RBAC-02: auditor can read security, cannot manage users"
+        },
+        {
+          "status": "ok",
+          "name": "RBAC-03: manager cannot grant admin or disable accounts"
+        },
+        {
+          "status": "ok",
+          "name": "IDOR-01: employee cannot read another employee attendance"
+        },
+        {
+          "status": "ok",
+          "name": "IDOR-02: manager only receives own team"
+        },
+        {
+          "status": "ok",
+          "name": "IDOR-03: cross-team approval denied without modifying request"
+        },
+        {
+          "status": "ok",
+          "name": "IDOR-04: employee cannot approve own request"
+        },
+        {
+          "status": "ok",
+          "name": "IDOR-05: manager cannot approve own request"
+        },
+        {
+          "status": "ok",
+          "name": "ATT-01: check-out before check-in is 409"
+        },
+        {
+          "status": "ok",
+          "name": "ATT-02: check-in uses server identity and server time"
+        },
+        {
+          "status": "ok",
+          "name": "ATT-03: concurrent duplicate check-in creates exactly one record"
+        },
+        {
+          "status": "ok",
+          "name": "ATT-04: duplicate checkout denied"
+        },
+        {
+          "status": "ok",
+          "name": "ATT-05: client cannot forge user, timestamp or status"
+        },
+        {
+          "status": "ok",
+          "name": "REQ-01: same-team approval updates attendance and has audit trail"
+        },
+        {
+          "status": "ok",
+          "name": "REQ-02: rejection leaves attendance unchanged"
+        },
+        {
+          "status": "ok",
+          "name": "REQ-03: replayed approval is 409"
+        },
+        {
+          "status": "ok",
+          "name": "REQ-04: duplicate pending request denied"
+        },
+        {
+          "status": "ok",
+          "name": "REQ-05: future date, impossible date, reversed time, short reason denied"
+        },
+        {
+          "status": "ok",
+          "name": "REQ-06: mass assignment cannot auto-approve"
+        },
+        {
+          "status": "ok",
+          "name": "INJ-01: SQL/XSS text stays literal data"
+        },
+        {
+          "status": "ok",
+          "name": "INPUT-01: malformed JSON returns 400"
+        },
+        {
+          "status": "ok",
+          "name": "INPUT-02: payload over 16 KiB returns 413"
+        },
+        {
+          "status": "ok",
+          "name": "INPUT-03: malformed month and audit limit denied"
+        },
+        {
+          "status": "ok",
+          "name": "CSRF-01: foreign Origin cannot mutate even with valid token"
+        },
+        {
+          "status": "ok",
+          "name": "RATE-01: per-user rate limit returns 429"
+        },
+        {
+          "status": "ok",
+          "name": "AUDIT-01: failed audit rolls back attendance mutation"
+        },
+        {
+          "status": "ok",
+          "name": "AUDIT-02: denied role creates alert; no token/body in event"
+        },
+        {
+          "status": "ok",
+          "name": "ALERT-01: auditor cannot resolve alerts"
+        },
+        {
+          "status": "ok",
+          "name": "ALERT-02: admin can record investigation; a note alone does not prove remediation"
+        },
+        {
+          "status": "ok",
+          "name": "SESSION-01: revoke immediately rejects old valid JWT"
+        },
+        {
+          "status": "ok",
+          "name": "SESSION-02: disable blocks API and syncs identity provider"
+        },
+        {
+          "status": "ok",
+          "name": "SESSION-03: Keycloak outage still contains user locally"
+        },
+        {
+          "status": "ok",
+          "name": "SESSION-04: failed enable never unlocks locally"
+        },
+        {
+          "status": "ok",
+          "name": "SESSION-05: successful enable allows fresh JWT only"
+        },
+        {
+          "status": "ok",
+          "name": "SESSION-06: cannot lock self/admin"
+        },
+        {
+          "status": "ok",
+          "name": "MFA-01: requiring MFA revokes old JWT and requests identity action"
+        },
+        {
+          "status": "ok",
+          "name": "TIME-01: Vietnamese day boundary and late minutes use UTC+7"
+        },
+        {
+          "status": "ok",
+          "name": "RACE-01: simultaneous approve/reject permits one decision only"
+        },
+        {
+          "status": "ok",
+          "name": "RACE-02: cannot enable while a disable operation is in flight"
+        },
+        {
+          "status": "ok",
+          "name": "WEEK-01: recent-week data is independent of selected calendar month"
+        },
+        {
+          "status": "ok",
+          "name": "PERSIST-01: staff containment and attendance survive database reopen"
+        }
+      ],
+      "sourceSha256": "4c6524775d4cad5830f8eb740e52dd363566e1d942e9b9be2214447070fb283d"
+    },
+    {
+      "file": "backend/sso.test.js",
+      "command": "node --test --test-reporter=tap backend/sso.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 24,
+        "pass": 24,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "SSO: verify own audience for each OIDC client"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: reject cross-client audience"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: reject unknown client"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: reject missing client"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: reject missing sid"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: reject wrong issuer"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: reject expired token"
+        },
+        {
+          "status": "ok",
+          "name": "SSO production verifier: reject future issued-at"
+        },
+        {
+          "status": "ok",
+          "name": "SSO production verifier: reject fractional issued-at"
+        },
+        {
+          "status": "ok",
+          "name": "SSO production verifier: reject empty subject"
+        },
+        {
+          "status": "ok",
+          "name": "SSO production verifier: reject future not-before"
+        },
+        {
+          "status": "ok",
+          "name": "SSO production verifier: reject a signature from an untrusted key"
+        },
+        {
+          "status": "ok",
+          "name": "Web B: auditor can read security"
+        },
+        {
+          "status": "ok",
+          "name": "Web B: employee denied at backend despite valid token"
+        },
+        {
+          "status": "ok",
+          "name": "Web B: manager denied"
+        },
+        {
+          "status": "ok",
+          "name": "Web B: admin token cannot access attendance"
+        },
+        {
+          "status": "ok",
+          "name": "Web B: auditor cannot manage users"
+        },
+        {
+          "status": "ok",
+          "name": "Web B: admin may view users"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: ended Keycloak session rejects still-valid JWT"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: Keycloak outage fails closed with 503"
+        },
+        {
+          "status": "ok",
+          "name": "CORS: Web B exact origin allowed"
+        },
+        {
+          "status": "ok",
+          "name": "CORS: lookalike origin denied"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: cache expires and discovers logout"
+        },
+        {
+          "status": "ok",
+          "name": "SSO: outage is not cached and simultaneous checks coalesce"
+        }
+      ],
+      "sourceSha256": "751e61ae2e57604f0bd61f140ce1ba155719d637bb51d5be6a42fac8587c1be6"
+    },
+    {
+      "file": "backend/api-policy.test.js",
+      "command": "node --test --test-reporter=tap backend/api-policy.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "production JWT verifier rejects wrong issuer/audience/signature/expiry on every API method"
+        },
+        {
+          "status": "ok",
+          "name": "every registered API method rejects a missing or malformed bearer before business handlers"
+        },
+        {
+          "status": "ok",
+          "name": "every declared role guard rejects direct requests from all excluded roles"
+        },
+        {
+          "status": "ok",
+          "name": "public endpoints are explicit; unsupported API methods cannot execute a GET handler"
+        },
+        {
+          "status": "ok",
+          "name": "denied requests never audit success or retain body, query, bearer or cookie secrets"
+        },
+        {
+          "status": "ok",
+          "name": "failed business mutations audit DENY without an additional success event or data write"
+        }
+      ],
+      "sourceSha256": "04d30015c0e7daf8c48dd84fd08ed1ca559b0ecad46ffa6d3d5d4833ad333fe2"
+    },
+    {
+      "file": "backend/unified-access.test.js",
+      "command": "node --test --test-reporter=tap backend/unified-access.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "unified employee-portal token: employee retains Backend boundaries"
+        },
+        {
+          "status": "ok",
+          "name": "unified employee-portal token: manager retains Backend boundaries"
+        },
+        {
+          "status": "ok",
+          "name": "unified employee-portal token: admin retains Backend boundaries"
+        },
+        {
+          "status": "ok",
+          "name": "unified employee-portal token: auditor retains Backend boundaries"
+        }
+      ],
+      "sourceSha256": "cdbf26aa4350eb5465270c4c062d2d5c77729aa3deabedf05219bb499ba16dab"
+    },
+    {
+      "file": "backend/identity-bindings.test.js",
+      "command": "node --test --test-reporter=tap backend/identity-bindings.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 17,
+        "pass": 17,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "Keycloak account authority reads current user and effective realm roles for each decision"
+        },
+        {
+          "status": "ok",
+          "name": "a new effective admin role interrupts a multi-step IAM change before its next write"
+        },
+        {
+          "status": "ok",
+          "name": "resolve four remote subjects to unchanged local IDs; local roles preserved"
+        },
+        {
+          "status": "ok",
+          "name": "retired subjects, wrong issuer, username cannot authenticate"
+        },
+        {
+          "status": "ok",
+          "name": "missing evidence or invalid hash denies runtime and bootstrap validation"
+        },
+        {
+          "status": "ok",
+          "name": "orphan batch cannot be created; blank entry cannot be created"
+        },
+        {
+          "status": "ok",
+          "name": "binding changes during await are rejected"
+        },
+        {
+          "status": "ok",
+          "name": "wrong provider and future binding deny access"
+        },
+        {
+          "status": "ok",
+          "name": "historical resolution is interval-scoped and never authenticates retired subject"
+        },
+        {
+          "status": "ok",
+          "name": "local subject collision with binding blocked before provisioning"
+        },
+        {
+          "status": "ok",
+          "name": "local identity facade sends only current remote IDs to all account methods"
+        },
+        {
+          "status": "ok",
+          "name": "entryUUID mismatch blocks remote actions before any write"
+        },
+        {
+          "status": "ok",
+          "name": "schema is explicit; existing local-only databases require no migration"
+        },
+        {
+          "status": "ok",
+          "name": "latest remote login resolves by interval without rewriting stored user ID"
+        },
+        {
+          "status": "ok",
+          "name": "partial binding schema fails closed instead of using direct LDAP IDs"
+        },
+        {
+          "status": "ok",
+          "name": "same-subject binding cannot point to a different local profile"
+        },
+        {
+          "status": "ok",
+          "name": "account and session caches are issuer-scoped; invalidation clears only intended account"
+        }
+      ],
+      "sourceSha256": "9daef2cafd6f822dfd91f3fa72d987d222c4001fe48089bba880bda1aaffcbde"
+    },
+    {
+      "file": "backend/directory-errors.test.js",
+      "command": "node --test --test-reporter=tap backend/directory-errors.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "disabled IAM account cannot be presented as active LDAP source"
+        },
+        {
+          "status": "ok",
+          "name": "LDAP outage generates high alert with source evidence and keeps existing staff"
+        },
+        {
+          "status": "ok",
+          "name": "four old UUID/provider collisions reproduce zero profiles and four errors without rekey or history loss"
+        },
+        {
+          "status": "ok",
+          "name": "verified links synchronize with MFA required and no error log; no automatic rekey/import"
+        },
+        {
+          "status": "ok",
+          "name": "one unverified collision does not prevent remaining verified identities from being processed"
+        },
+        {
+          "status": "ok",
+          "name": "remote read denial remains fail-closed and never logs exception details"
+        },
+        {
+          "status": "ok",
+          "name": "database error log is allowlisted and each failed profile update rolls back"
+        },
+        {
+          "status": "ok",
+          "name": "logging failure cannot abort the job or turn a failed identity into success"
+        },
+        {
+          "status": "ok",
+          "name": "missing-user revoke errors are not mislabeled as per-user import errors"
+        },
+        {
+          "status": "ok",
+          "name": "unverified fresh LDAP identities do not create staff or bindings"
+        },
+        {
+          "status": "ok",
+          "name": "Keycloak directory adapter reads group effective roles and direct roles with service auth, no sync write"
+        },
+        {
+          "status": "ok",
+          "name": "directory duplicate email and malformed source fail closed before remote writes"
+        },
+        {
+          "status": "ok",
+          "name": "account and directory adapter reject ambiguous mapped evidence"
+        },
+        {
+          "status": "ok",
+          "name": "provider observation requires the selected storage component and one enabled value"
+        }
+      ],
+      "sourceSha256": "4f40a64e5449e7e7558c861e5d3027860b7bac12f5feb87676fb0c05e1cf2611"
+    },
+    {
+      "file": "backend/security-response.test.js",
+      "command": "node --test --test-reporter=tap backend/security-response.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 9,
+        "pass": 9,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "manual device containment revokes only target devices, cancels keys and retains containment if IAM fails"
+        },
+        {
+          "status": "ok",
+          "name": "live feed: denial produces high alert with linked evidence; repeated denial increases count"
+        },
+        {
+          "status": "ok",
+          "name": "live feed: employee/manager denied; auditor reads but cannot respond"
+        },
+        {
+          "status": "ok",
+          "name": "manual response: consent, incident target and version are required before any effects"
+        },
+        {
+          "status": "ok",
+          "name": "manual response: action linked atomically with review history; stale retry cannot execute twice"
+        },
+        {
+          "status": "ok",
+          "name": "manual response: Keycloak failure stays partial and local containment is retained"
+        },
+        {
+          "status": "ok",
+          "name": "manual response: protected admin remains protected and closure needs evidence"
+        },
+        {
+          "status": "ok",
+          "name": "manual response: closed incident and secret-bearing notes do not run containment"
+        },
+        {
+          "status": "ok",
+          "name": "manual response: missing source evidence does not allow account actions"
+        }
+      ],
+      "sourceSha256": "199049788a9e3abc200aa865b969949ac5de58b7602ecc6fdb7ef9093b62493d"
+    },
+    {
+      "file": "backend/governance-control.test.js",
+      "command": "node --test --test-reporter=tap backend/governance-control.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "control denies employees; independent mandates restrict scope and expiry"
+        },
+        {
+          "status": "ok",
+          "name": "conflicting duties cannot be approved and mutation receipts reject duplicates"
+        },
+        {
+          "status": "ok",
+          "name": "review tasks require completed findings; reminders deduplicate; stale versions rejected"
+        },
+        {
+          "status": "ok",
+          "name": "audit chain detects event tampering"
+        }
+      ],
+      "sourceSha256": "e3d9f16da1bf454f85d0aafc159bebab94700d7c0e7aac5cd7e000bc13fbadfc"
+    },
+    {
+      "file": "backend/attendance-qr.test.js",
+      "command": "node --test --test-reporter=tap backend/attendance-qr.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "QR rotation invalidates the previous code and expiry does not revive it"
+        },
+        {
+          "status": "ok",
+          "name": "a successfully verified QR is one-use and remains bound to its owner device"
+        },
+        {
+          "status": "ok",
+          "name": "secondary device denied even with valid signing key"
+        },
+        {
+          "status": "ok",
+          "name": "altered signed location is rejected"
+        },
+        {
+          "status": "ok",
+          "name": "distance no longer gates a valid primary-device QR signature"
+        },
+        {
+          "status": "ok",
+          "name": "poor GPS accuracy no longer requires manual review"
+        },
+        {
+          "status": "ok",
+          "name": "network change compares actual attendance audit events and alerts without blocking QR"
+        },
+        {
+          "status": "ok",
+          "name": "stale position no longer prevents issuing QR"
+        },
+        {
+          "status": "ok",
+          "name": "changing primary cancels pending QR and rejects stale selection"
+        },
+        {
+          "status": "ok",
+          "name": "identity needs consent, stores hash and rejects duplicate active identity"
+        }
+      ],
+      "sourceSha256": "51c42fa7a1f9101ef448f5072a9a66c579380d103b4de6f2abbaadc5c403c44d"
+    },
+    {
+      "file": "backend/device-enrollments.test.js",
+      "command": "node --test --test-reporter=tap backend/device-enrollments.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 30,
+        "pass": 30,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "no location"
+        },
+        {
+          "status": "ok",
+          "name": "poor accuracy"
+        },
+        {
+          "status": "ok",
+          "name": "far away"
+        },
+        {
+          "status": "ok",
+          "name": "QR across two sessions records once without GPS or distance gating, even with a site configured"
+        },
+        {
+          "status": "ok",
+          "name": "device API limits active registrations to three and restores capacity after revocation"
+        },
+        {
+          "status": "ok",
+          "name": "primary selection requires linked key and denies selecting another owner device"
+        },
+        {
+          "status": "ok",
+          "name": "attendance schema is explicit, transactional, idempotent and preserves enrolled devices"
+        },
+        {
+          "status": "ok",
+          "name": "attendance requires a separate signature bound to action, owner and live session"
+        },
+        {
+          "status": "ok",
+          "name": "expired"
+        },
+        {
+          "status": "ok",
+          "name": "key"
+        },
+        {
+          "status": "ok",
+          "name": "device"
+        },
+        {
+          "status": "ok",
+          "name": "attendance refuses expired challenges and revoked credentials or devices mid-flow"
+        },
+        {
+          "status": "ok",
+          "name": "signed attendance commits once per action, ties sanitized review and audit to the owner"
+        },
+        {
+          "status": "ok",
+          "name": "failed attendance audit rolls back clock and challenge consumption"
+        },
+        {
+          "status": "ok",
+          "name": "GPS uses uncertainty, age and the server site; no raw sample is retained"
+        },
+        {
+          "status": "ok",
+          "name": "challenge cannot outlive the GPS evidence or the JWT"
+        },
+        {
+          "status": "ok",
+          "name": "Unified signs its real enrollment key, asks for one location only on consent and recovers a manual receipt"
+        },
+        {
+          "status": "ok",
+          "name": "Unified phone controller pairs with the real Express fixture and rejects a different owner, stale QR and replay"
+        },
+        {
+          "status": "ok",
+          "name": "opaque QR, same owner across two sessions, successful link, audit and lost-response readback"
+        },
+        {
+          "status": "ok",
+          "name": "QR expiry and challenge expiry use exclusive server deadlines, capped by remaining QR lifetime"
+        },
+        {
+          "status": "ok",
+          "name": "reissuing a QR cancels the previous open proof and leaves only one open enrollment"
+        },
+        {
+          "status": "ok",
+          "name": "foreign owners, ended sessions, wrong session and invalid JWT cannot use the QR"
+        },
+        {
+          "status": "ok",
+          "name": "a challenge binds one key, reference and session; invalid proofs do not link a device"
+        },
+        {
+          "status": "ok",
+          "name": "device revocation during enrollment cancels challenges and invalidates the reference"
+        },
+        {
+          "status": "ok",
+          "name": "revoking a key preserves its tombstone, rejects reuse, and permits only a fresh key after re-enrollment"
+        },
+        {
+          "status": "ok",
+          "name": "audit failure rolls issuance, completion and both revocation operations back"
+        },
+        {
+          "status": "ok",
+          "name": "two simultaneous HTTP completions commit one key and one successful audit"
+        },
+        {
+          "status": "ok",
+          "name": "two independent worker connections contend for the same committed SQLite challenge"
+        },
+        {
+          "status": "ok",
+          "name": "device version change invalidates an outstanding signed challenge"
+        },
+        {
+          "status": "ok",
+          "name": "a deployed 6A.2 schema can serve the registry; enrollment requests never install missing tables"
+        }
+      ],
+      "sourceSha256": "27b311789545f618224b51dc17a0a66ef75dd62b734839f7bfccef5f11b2053d"
+    },
+    {
+      "file": "backend/attendance-sessions.test.js",
+      "command": "node --test --test-reporter=tap backend/attendance-sessions.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 2,
+        "pass": 2,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "session schema backfills legacy attendance and allows alternating in/out sessions"
+        },
+        {
+          "status": "ok",
+          "name": "open session prevents another entry and rejects a backward server timestamp"
+        }
+      ],
+      "sourceSha256": "0a94ad500e38aec0cd58d60b539e62bc35c2b75441b83d885b6dd3eae67e0f1f"
+    },
+    {
+      "file": "backend/copy-dev-migrate.test.js",
+      "command": "node --test --test-reporter=tap backend/copy-dev-migrate.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 12,
+        "pass": 12,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "identified fixture migration is idempotent and preserves staff"
+        },
+        {
+          "status": "ok",
+          "name": "missing, duplicate and mismatched identities cannot migrate"
+        },
+        {
+          "status": "ok",
+          "name": "partial malformed schema rolls back new tables"
+        },
+        {
+          "status": "ok",
+          "name": "foreign project and original paths rejected"
+        },
+        {
+          "status": "ok",
+          "name": "explicit device migration preserves populated legacy tables and repeats without writes"
+        },
+        {
+          "status": "ok",
+          "name": "wrong deployment ID blocks device migration before DDL"
+        },
+        {
+          "status": "ok",
+          "name": "an incompatible staff primary key fails before installing the registry"
+        },
+        {
+          "status": "ok",
+          "name": "6A.1 fixture upgrades in place with preserved identities, versions and timestamps"
+        },
+        {
+          "status": "ok",
+          "name": "failed FK postcheck rolls all additive columns back to the populated 6A.1 schema"
+        },
+        {
+          "status": "ok",
+          "name": "incompatible device schema aborts the whole migration and preserves the conflicting object"
+        },
+        {
+          "status": "ok",
+          "name": "populated 6A.2 migrates to enrollment tables without DML or modifying the device schema"
+        },
+        {
+          "status": "ok",
+          "name": "partial or drifted enrollment schema blocks migration and rolls back earlier DDL"
+        }
+      ],
+      "sourceSha256": "5f2277ef29e6d0efa038c26bde7f140453b4ae0a2b196fa82c26f507a1fa09e9"
+    },
+    {
+      "file": "backend/week5-10.test.js",
+      "command": "node --test --test-reporter=tap backend/week5-10.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 39,
+        "pass": 39,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "SECURITY: employee denied /api/security/central/health"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: employee denied /api/security/central/events"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: employee denied /api/security/central/detection/status"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: employee denied /api/security/governance"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: employee denied /api/security/directory"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: employee denied /api/security/central/detection/run"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: auditor cannot mutate settings"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: auditor cannot mutate retry"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: auditor cannot mutate retention"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: auditor cannot mutate backfill"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: auditor cannot mutate detection/run"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: auditor cannot mutate detection/config"
+        },
+        {
+          "status": "ok",
+          "name": "SECURITY: auditor cannot mutate detection/evaluate"
+        },
+        {
+          "status": "ok",
+          "name": "MFA: enrollment required fails closed"
+        },
+        {
+          "status": "ok",
+          "name": "MFA: pending required action fails closed"
+        },
+        {
+          "status": "ok",
+          "name": "MFA: identity outage returns 503"
+        },
+        {
+          "status": "ok",
+          "name": "MFA recovery: stale administrator authentication rejected"
+        },
+        {
+          "status": "ok",
+          "name": "MFA recovery: administrator must have configured OTP"
+        },
+        {
+          "status": "ok",
+          "name": "MFA recovery: confirmed source update records mandatory enrollment and cutoff"
+        },
+        {
+          "status": "ok",
+          "name": "MFA recovery: source outage retains containment and partial history"
+        },
+        {
+          "status": "ok",
+          "name": "GOV: grant requires approval, manager scope and revocation"
+        },
+        {
+          "status": "ok",
+          "name": "GOV: cross-team approval and manager audit grant denied"
+        },
+        {
+          "status": "ok",
+          "name": "GOV: manager cannot act on stale employee role or after changing teams"
+        },
+        {
+          "status": "ok",
+          "name": "JCL: worker stops before remote writes if the target becomes an effective admin after reservation"
+        },
+        {
+          "status": "ok",
+          "name": "GOV: self approval denied and pending cancellation owner-only"
+        },
+        {
+          "status": "ok",
+          "name": "GOV: expired and changed-team grants denied"
+        },
+        {
+          "status": "ok",
+          "name": "JCL: local Join completes with MFA and no stored password"
+        },
+        {
+          "status": "ok",
+          "name": "JCL: Change revokes grants then Leave keeps account blocked"
+        },
+        {
+          "status": "ok",
+          "name": "JCL: outage preserves hold, blocks legacy mutations"
+        },
+        {
+          "status": "ok",
+          "name": "JCL: live target promotion prevents approval and execution of an already drafted workflow"
+        },
+        {
+          "status": "ok",
+          "name": "MFA recovery: effective admin and unavailable identity denied before local intent"
+        },
+        {
+          "status": "ok",
+          "name": "RBAC: permission descriptions match owner-only devices and existing security review roles"
+        },
+        {
+          "status": "ok",
+          "name": "reconciliation: stale form after external promotion cannot replay a partial action"
+        },
+        {
+          "status": "ok",
+          "name": "JCL: stale approval version and changed snapshot rejected"
+        },
+        {
+          "status": "ok",
+          "name": "AUDIT: event/outbox transaction rolls back together"
+        },
+        {
+          "status": "ok",
+          "name": "AUDIT: health exposes unavailable service and durable pending"
+        },
+        {
+          "status": "ok",
+          "name": "COLLECTOR: pagination/checkpoint and replay deduplicate"
+        },
+        {
+          "status": "ok",
+          "name": "LDAP: conflicting group membership and source outage fail closed"
+        },
+        {
+          "status": "ok",
+          "name": "AUDIT: ACK loss retains queue and replay keeps stable IDs"
+        }
+      ],
+      "sourceSha256": "79b6debf2761301983eb70f45c375f22d983b119fdbf688106cf34a378c452a6"
+    },
+    {
+      "file": "backend/retention.test.js",
+      "command": "node --test --test-reporter=tap backend/retention.test.js",
+      "exit": 0,
+      "counts": {
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "retention removes eligible uncited logs but keeps recent rows"
+        },
+        {
+          "status": "ok",
+          "name": "direct source evidence remains available for both open and closed incidents"
+        },
+        {
+          "status": "ok",
+          "name": "assessment, proposal and verification references protect follow-up evidence"
+        },
+        {
+          "status": "ok",
+          "name": "previous verification and assessment citations remain readable in history"
+        },
+        {
+          "status": "ok",
+          "name": "unreadable investigation metadata aborts pruning atomically"
+        },
+        {
+          "status": "ok",
+          "name": "invalid cutoff is rejected before any write"
+        }
+      ],
+      "sourceSha256": "a5702aef80b571bf02d890975d3e5788b28c3f4c17634480fb9d364e4954c027"
+    },
+    {
+      "file": "shared/api-session.test.mjs",
+      "command": "node --test --test-reporter=tap shared/api-session.test.mjs",
+      "exit": 0,
+      "counts": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "a transient business API failure does not revoke the authenticated workspace shell"
+        },
+        {
+          "status": "ok",
+          "name": "a business API 503 remains local to that operation"
+        },
+        {
+          "status": "ok",
+          "name": "session monitor tolerates one transient check failure and recovers on success"
+        }
+      ],
+      "sourceSha256": "89e4b74c3c08cc26ad764e6ce5540079ec7f9cbcf8e8f69fe08aa060433efad0"
+    },
+    {
+      "file": "web-unified/src/attendance-scan.test.mjs",
+      "command": "node --test --test-reporter=tap web-unified/src/attendance-scan.test.mjs",
+      "exit": 0,
+      "counts": {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0
+      },
+      "cases": [
+        {
+          "status": "ok",
+          "name": "manual review reports source accuracy and actionable reasons, ignoring unknown text"
+        },
+        {
+          "status": "ok",
+          "name": "manual review and ambiguous replies never claim recorded attendance"
+        },
+        {
+          "status": "ok",
+          "name": "QR survives root OIDC callback in the same tab without leaking into URL"
+        },
+        {
+          "status": "ok",
+          "name": "expired or invalid QR cannot be restored"
+        },
+        {
+          "status": "ok",
+          "name": "unavailable tab storage gives a recoverable error"
+        }
+      ],
+      "sourceSha256": "470627425db5dca045c20c199815e5aafe79f86d83eea6896bebae370d25f971"
+    }
+  ]
+}

@@ -54,6 +54,8 @@ def join(workflow,config,password):
 
 
 def main():
+    from identity_binding_guard import require_legacy_workspace
+    require_legacy_workspace(ROOT, read_env(ROOT/'backend/.env'))
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('workflow_id');parser.add_argument('--resume',action='store_true',help='Only after inspecting/stopping the prior failed source writer.');args=parser.parse_args()
     env=read_env(ROOT/'backend/.env');database=Path(env.get('ATTENDANCE_DB','data/attendance.sqlite'))
     if not database.is_absolute():database=ROOT/'backend'/database
@@ -64,6 +66,8 @@ def main():
         workflow=dict(row)
     if workflow['source']!='ldap' or workflow['approval']!='approved' or workflow['state']=='synced' or not workflow['attempts']:raise RuntimeError('Execute an approved LDAP workflow from Web B first. No source changes were made.')
     if workflow['source_done']:raise RuntimeError('Source receipt is already recorded. Reconcile from Web B; do not replay this source change.')
+    if not workflow.get('reviewer_id') or workflow['reviewer_id'] == workflow['creator_id']:
+        raise RuntimeError('Independent lifecycle approval is required before writing LDAP.')
     if not re.fullmatch(r'ldap-[a-zA-Z0-9._-]{1,45}',workflow['username']):raise RuntimeError('Not a managed LDAP username.')
     if workflow['state']=='running' and not (args.resume and workflow['step']=='source_write'):raise RuntimeError('A backend/source operation is running. Inspect/stop the previous writer before a deliberate --resume.')
     with sqlite3.connect(database) as db:

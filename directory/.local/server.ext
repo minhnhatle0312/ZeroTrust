@@ -1,4 +1,0 @@
-subjectAltName=DNS:ldap,DNS:localhost,IP:127.0.0.1
-basicConstraints=critical,CA:FALSE
-keyUsage=critical,digitalSignature,keyEncipherment
-extendedKeyUsage=serverAuth
