@@ -21,6 +21,10 @@ function createDirectory({store,identity,bindings,issuer='',providerId='',interv
   const configured=!!providerId;
   if(configured)store.run("UPDATE directory_sync_jobs SET state='partial',finished_at=?,message=? WHERE provider_id=? AND state IN ('pending','running')",now().toISOString(),'Tiến trình khởi động lại trước khi xác nhận đầy đủ. Hãy đồng bộ lại.',providerId);
   const policyError=(code,message)=>Object.assign(new Error(message),{code,status:code==='DIRECTORY_UNAVAILABLE'?503:409});
+  function syncSignal(reason,jobId,status){
+    store.tx(()=>store.event({requestId:randomUUID(),method:'SYNC',originalUrl:'/directory/sync',
+      staff:{id:null,username:'directory-sync',role:'service'},claims:{azp:'directory-sync'}},status,reason,jobId));
+  }
   async function providerState(){
     let value;try{value=await identity.directoryProvider(providerId);}catch{throw policyError('DIRECTORY_UNAVAILABLE','Chưa đọc được cấu hình nguồn LDAP.');}
     if(value?.enabled!==true||value.editMode!=='READ_ONLY'||value.cachePolicy!=='NO_CACHE')throw policyError('DIRECTORY_UNAVAILABLE','Nguồn LDAP đã tắt hoặc chính sách khác cấu hình được phép.');
@@ -41,7 +45,7 @@ function createDirectory({store,identity,bindings,issuer='',providerId='',interv
       typeof value.username==='string'&&/^ldap-[a-zA-Z0-9._-]{1,45}$/.test(value.username)&&
       typeof value.name==='string'&&value.name.length>=2&&value.name.length<=100&&value.mfaRequired===true&&
       ['active','disabled'].includes(value.sourceStatus);
-    const result={...value,role:mapping?.role || null,state:valid?(value.sourceStatus==='active'?'active':'disabled'):'conflict',groups:mapped.map(g=>g.path),observedAt:now().toISOString()};
+    const result={...value,role:mapping?.role || null,state:valid?(value.sourceStatus==='active'&&value.enabled===true?'active':'disabled'):'conflict',groups:mapped.map(g=>g.path),observedAt:now().toISOString()};
     return result;
   }
   async function apply(id,approvedChange=null) {
@@ -142,8 +146,10 @@ function createDirectory({store,identity,bindings,issuer='',providerId='',interv
       }
       const status=complete&&errors===0&&conflicts===0?'synced':'partial';
       store.run('UPDATE directory_sync_jobs SET state=?,finished_at=?,imported=?,updated=?,blocked=?,error_count=?,message=?,remote_json=? WHERE id=?',status,now().toISOString(),imported,updated,blocked,errors,status==='synced'?'Đã đối chiếu nguồn LDAP, Keycloak và hồ sơ ứng dụng.':'Có mục bị chặn, lỗi hoặc danh sách chưa đầy đủ. Kiểm tra trước khi sử dụng.',JSON.stringify({added:remote?.added || 0,updated:remote?.updated || 0,failed:remote?.failed || 0,complete}),jobId);
+      syncSignal(status==='synced'?'DIRECTORY_SYNC_COMPLETED':'DIRECTORY_SYNC_PARTIAL',jobId,status==='synced'?200:409);
     } catch {
       store.run("UPDATE directory_sync_jobs SET state='failed',finished_at=?,imported=?,updated=?,blocked=?,error_count=?,message=? WHERE id=?",now().toISOString(),imported,updated,blocked,errors+1,'Chưa xác nhận được nguồn LDAP/Keycloak hoặc quyền dịch vụ. Không suy ra danh sách rỗng và không báo thành công.',jobId);
+      syncSignal('DIRECTORY_SYNC_FAILED',jobId,503);
     } finally {running=false;}
   }
   function queue({actorId=null,note='Đồng bộ nguồn LDAP định kỳ.',mode='full',request=null}={}) {
@@ -160,7 +166,14 @@ function createDirectory({store,identity,bindings,issuer='',providerId='',interv
       try{await providerState();const result=await identity.syncDirectory(providerId,'full');if(Number(result?.failed || 0)||Number(result?.ignored || 0))throw policyError('DIRECTORY_UNAVAILABLE','Lượt nhập LDAP chưa đầy đủ.');return result;}
       finally{running=false;}
     },
-    async allowEnable(user){const {principal}=bindings.forStaff(user.id);const value=await entry(principal.subject);bindings.unchanged(principal);if(!value||value.entryUuid!==principal.entryUuid||value.state!=='active')throw policyError('DIRECTORY_CONFLICT','Nguồn LDAP chưa active hoặc còn xung đột; không được mở tài khoản bằng cách bỏ qua nguồn.');},
+    async allowEnable(user){
+      const {principal}=bindings.forStaff(user.id),value=await entry(principal.subject);
+      const current=bindings.unchanged(principal).staff;
+      // An app-originated lock also disables IAM. Allow explicit recovery only while
+      // the source remains active and mapping validation succeeded; never override LDAP disablement.
+      const recoverLocalLock=value?.state==='disabled'&&value.sourceStatus==='active'&&value.enabled===false&&current.disabled===1;
+      if(!value||value.entryUuid!==principal.entryUuid||!(value.state==='active'||recoverLocalLock))throw policyError('DIRECTORY_CONFLICT','Nguồn LDAP chưa active hoặc còn xung đột; không được mở tài khoản bằng cách bỏ qua nguồn.');
+    },
     async observe(){if(!configured)return {...state(),connection:{status:'not_configured',observedAt:null}};try{return {...state(),provider:await identity.directoryProvider(providerId),connection:{status:'keycloak_reachable',observedAt:now().toISOString(),note:'Đọc được cấu hình Keycloak; kết quả bind LDAP được xác nhận bởi lượt đồng bộ, không suy từ HTTP 200.'}};}catch{return {...state(),connection:{status:'unavailable',observedAt:now().toISOString()}};}}
   };
 }
@@ -173,7 +186,7 @@ function registerDirectory(app,{directory,store,roles,send,mutate,fields,text,re
     if(!Number.isSafeInteger(page)||page<1||page>100000||!Number.isSafeInteger(limit)||limit<1||limit>100||q.length>120)reject(400,'INVALID_QUERY','Trang, số dòng hoặc từ khóa không hợp lệ.');
     const ids=directory.bindings.linkedUsers().map(u=>u.id);
     const args=[...ids],conditions=[ids.length?'id IN ('+ids.map(()=>'?').join(',')+')':'0'];
-    if(q){conditions.push("instr(fold(username||' '||name||' '||team),fold(?))>0");args.push(q);}
+    if(q){conditions.push("instr(fold(username||' '||name||' '||team||' '||COALESCE(email,'')),fold(?))>0");args.push(q);}
     if(req.query.state){if(!['active','disabled','missing','pending','maintenance','conflict'].includes(req.query.state))reject(400,'INVALID_FILTER','Trạng thái LDAP không hợp lệ.');conditions.push('directory_status=?');args.push(req.query.state);}
     const where=conditions.join(' AND '),total=store.one('SELECT COUNT(*) AS n FROM staff WHERE '+where,...args).n;
     const items=store.all('SELECT id,username,name,email,team,role,disabled,mfa_required,directory_status,directory_groups,directory_synced_at FROM staff WHERE '+where+' ORDER BY username LIMIT ? OFFSET ?',...args,limit,(page-1)*limit).map(u=>({...u,disabled:!!u.disabled,groups:JSON.parse(u.directory_groups)}));

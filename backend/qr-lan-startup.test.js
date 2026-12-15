@@ -192,7 +192,9 @@ test('LAN entry check-bootstrap uses only its pinned files and own discovery/adm
   database(p.databasePath,f.manifest);
   const before=fs.readFileSync(p.databasePath);
   const moduleProfile=require('../deploy/qr-lan/profile.cjs');
-  t.mock.property(moduleProfile,'runtimeRoot',f.root);
+  const originalRuntimeRoot = moduleProfile.runtimeRoot;
+  Object.defineProperty(moduleProfile, 'runtimeRoot', {value:f.root, configurable:true});
+  t.after(() => Object.defineProperty(moduleProfile, 'runtimeRoot', {value:originalRuntimeRoot, configurable:true}));
   for(const [name,value] of Object.entries(f.inherited)){
     const old=process.env[name];
     process.env[name]=value;

@@ -183,8 +183,13 @@ scenario('source disabled and conflicting group memberships still deny access',a
 });
 scenario('Keycloak disable is enforced separately; verified admin enable still requires active LDAP source',async f=>{
   const u=f.ldap[0];u.enabled=false;
-  assert.equal((await f.request(u.id)).body.code,'ACCOUNT_DISABLED');
+  const denied=await f.request(u.id);
+  assert.equal(denied.status,403);assert.equal(denied.body.code,'DIRECTORY_ACCESS_CHANGED');
   const path='/api/admin/users/'+u.localId+'/actions';
+  const externalLock=await f.request('local-0',path,{method:'POST',body:{action:'enable',note:'Synthetic external lock must remain blocked'}});
+  assert.equal(externalLock.body.code,'DIRECTORY_CONFLICT');assert.equal(u.enabled,false);
+  // Explicit recovery is permitted only for an app-originated lock, with active LDAP.
+  f.store.run('UPDATE staff SET disabled=1 WHERE id=?',u.localId);
   const r=await f.request('local-0',path,{method:'POST',body:{action:'enable',note:'Synthetic approved enable'}});
   assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(u.enabled,true);
   f.ldap[1].sourceStatus='disabled';

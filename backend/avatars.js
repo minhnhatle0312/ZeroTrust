@@ -7,7 +7,7 @@ function isolatedStorage(store,avatarDatabase){
  }
  if(file==='')return true; // Test-owned in-memory database.
  if(!file)return false;
- const root=path.resolve('D:/ZeroTrust - Copy/.local/copy-dev');
+ const root=path.resolve('D:/IAM-ZeroTrust/.local/copy-dev');
  const inside=value=>{const relative=path.relative(root,value);return relative!==''&&!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative);};
  try{return inside(path.resolve(file))&&inside(fs.realpathSync(file))&&fs.realpathSync(root)===root;}catch{return false;}
 }

@@ -22,6 +22,28 @@ async function fixture(options={}) {
 function scenario(name,fn,options){test(name,async()=>{const f=await fixture(options);try{await fn(f);}finally{await f.close();}});}
 const password='TemporaryDemoPass123!';
 const profile={name:'Nhật mới',team:'Vận hành',role:'manager',note:'Chuyển nhóm theo phân công mới.'};
+scenario('OPS: removing an employee disables access and retains the historical identity',async f=>{
+ const result=await f.req('a','/api/admin/users/e','DELETE',{note:profile.note});
+ assert.equal(result.status,200);
+ const row=f.store.one("SELECT * FROM staff WHERE id='e'");
+ assert.equal(row.disabled,1);assert.equal(row.governance_state,'left');
+ assert.equal(f.store.one("SELECT state FROM actions WHERE target_id='e'").state,'synced');
+ assert.equal((await f.req('e','/api/profile')).status,403);
+ assert.equal((await f.req('a','/api/admin/users/e','DELETE',{note:profile.note})).status,409);
+});
+scenario('OPS: employee removal rejects non-admin, admin target and LDAP source',async f=>{
+ assert.equal((await f.req('m','/api/admin/users/e','DELETE',{note:profile.note})).status,403);
+ assert.equal((await f.req('a','/api/admin/users/a','DELETE',{note:profile.note})).status,403);
+ f.store.run("UPDATE staff SET identity_source='ldap' WHERE id='e'");
+ assert.equal((await f.req('a','/api/admin/users/e','DELETE',{note:profile.note})).body.code,'DIRECTORY_READ_ONLY');
+ assert.deepEqual(f.calls,[]);
+});
+scenario('OPS: failed remote removal keeps account contained and records partial result',async f=>{
+ f.identity.remediate=async()=>{throw Error('unavailable');};
+ assert.equal((await f.req('a','/api/admin/users/e','DELETE',{note:profile.note})).status,503);
+ assert.equal(f.store.one("SELECT disabled FROM staff WHERE id='e'").disabled,1);
+ assert.equal(f.store.one("SELECT state FROM actions WHERE target_id='e'").state,'partial');
+});
 scenario('RBAC: effective admin in Keycloak protects every target operation before intent or IAM write',async f=>{
  f.authority.set('e','admin');
  const before=f.store.one('SELECT * FROM staff WHERE id=?','e');
@@ -81,6 +103,12 @@ scenario('OPS: non-admin cannot create/update/reset users or list other sessions
 });
 scenario('OPS: create joins Keycloak ID and app registry without leaking password',async f=>{
   const r=await f.req('a','/api/admin/users','POST',{username:'newdemo',name:'Nhân viên mới',team:'Sản phẩm',role:'employee',password,email:'demo@example.test'});assert.equal(r.status,201);assert.equal(r.body.user.id,'new-newdemo');assert.equal(JSON.stringify(r.body).includes(password),false);assert.equal(f.store.all('SELECT * FROM events').some(e=>JSON.stringify(e).includes(password)),false);
+});
+scenario('OPS: Keycloak service-account permission denial is distinguished from admin01 authorization',async f=>{
+  f.identity.createUser=async()=>{throw Object.assign(new Error('forbidden fixture'),{status:403});};
+  const r=await f.req('a','/api/admin/users','POST',{username:'newdemo',name:'Nhân viên mới',team:'Sản phẩm',role:'employee',password,email:'demo@example.test'});
+  assert.equal(r.status,503);assert.equal(r.body.code,'IDENTITY_ADMIN_PERMISSION_MISSING');
+  assert.match(r.body.message,/service account/);assert.equal(f.store.one("SELECT COUNT(*) AS n FROM staff WHERE username='newdemo'").n,0);
 });
 scenario('OPS: duplicate username is rejected before remote work',async f=>{assert.equal((await f.req('a','/api/admin/users','POST',{username:'EMPLOYEE',name:'Nhân viên',team:'Nhóm mới',role:'employee',password,email:'demo@example.test'})).status,409);assert.deepEqual(f.calls,[]);});
 scenario('OPS: cannot create or assign admin from application',async f=>{assert.equal((await f.req('a','/api/admin/users','POST',{username:'evil',name:'Nhân viên',team:'Nhóm mới',role:'admin',password,email:'demo@example.test'})).status,400);assert.equal((await f.req('a','/api/admin/users/e','PATCH',{...profile,role:'admin'})).status,400);});

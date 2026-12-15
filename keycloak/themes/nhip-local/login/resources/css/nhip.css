@@ -1,0 +1,18 @@
+:root{color-scheme:light}
+.login-pf body{background:#edf4ef;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#183b2b;min-height:100vh}
+.login-pf-page{padding:clamp(20px,5vh,64px) 16px;max-width:100%;box-sizing:border-box}
+#kc-header{color:#18583d;margin:0 auto 24px;text-align:center}
+#kc-header-wrapper{font-size:24px;letter-spacing:.03em;text-transform:none;padding:12px;overflow-wrap:anywhere}
+.login-pf-page .card-pf{border:1px solid #d7e4db;border-radius:20px;box-shadow:0 12px 40px #183b2b12;max-width:480px;width:100%;margin:0 auto;padding:28px;box-sizing:border-box}
+#kc-page-title{font-size:25px;font-weight:650;line-height:1.3;margin-top:0}
+.form-control{border:1px solid #b8cbbf;border-radius:8px;min-height:44px;font-size:16px;box-shadow:none}
+.form-control:focus{border-color:#207b54;box-shadow:0 0 0 3px #207b5425}
+.btn-primary{background:#186b49;border:0;border-radius:9px;min-height:46px;box-shadow:none;font-size:16px;font-weight:600}
+.btn-primary:hover,.btn-primary:focus{background:#105236}
+a{color:#176a49}
+#kc-info-wrapper{background:#f2f7f3;border-radius:12px;padding:18px}
+#kc-totp-secret-qr-code{display:block;width:224px;max-width:100%;height:auto;margin:16px auto}
+#kc-totp-settings{padding-left:20px;overflow-wrap:anywhere}
+#kc-content,#kc-content-wrapper,#kc-form,#kc-form-wrapper{min-width:0;max-width:100%}
+#kc-locale{position:relative;text-align:right;top:auto;right:auto}
+@media(max-width:480px){.login-pf-page .card-pf{padding:22px 18px}.login-pf-page{padding:20px 12px}#kc-header-wrapper{font-size:21px}}

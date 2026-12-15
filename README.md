@@ -1,10 +1,24 @@
 # ZeroTrust — Nhịp Workspace và Nhịp Security
 
+## Báo cáo tổng kết đồ án — 15/12/2026
+
+- [Bản Word](word/BaoCaoDoAnCuoiKy_LeMinhNhat_NguyenMinhTuan.docx) và [bản PDF](word/BaoCaoDoAnCuoiKy_LeMinhNhat_NguyenMinhTuan.pdf).
+- Bổ sung phân tích an ninh mạng, STRIDE, đối chiếu rủi ro API, 16 kịch bản tái lập và hướng dẫn xử lý sự cố.
+- [Kết quả mới](word/minh_chung/tong_ket/an_ninh_20261215/results.json): 237/237 ca Node trên 16 tệp; 3 bộ browser cô lập đạt. Không phải nghiệm thu iPhone/LDAP/SSO thật hoặc chứng nhận tuân thủ OWASP.
+- Chạy lại kiểm thử: `python word/collect_final_security.py`. Dựng Word: `python word/build_final_report.py`; cập nhật mục lục và xuất PDF bằng Microsoft Word: `powershell -NoProfile -File word/validate_final_report.ps1`. Cần Python với python-docx/Pillow, dependencies Node và Microsoft Word trên Windows.
+- Minh chứng đã lọc nằm trong `word/minh_chung/tong_ket`; log thô và dữ liệu runtime không đưa lên Git. Biểu mẫu ZIP HUTECH chưa tải được do HTTP 403; giới hạn đối chiếu mẫu được ghi ở Phụ lục D.
+
 Hệ thống IAM cho Web A chấm công và Web B giám sát/điều tra bảo mật: React, Express, Keycloak/OIDC, SQLite nghiệp vụ, PostgreSQL Audit, Python Detection và LDAP federation.
 
 **Đợt 6 (09/11/2026):** đã có source Đợt 1–5B, hồi quy cô lập và sửa lỗi retention làm mất bằng chứng tham chiếu. Docker Engine/lab chưa khả dụng trong lượt này. Không coi test giả lập là SSO/MFA/PostgreSQL thật đã đạt. Kết luận và số liệu: [Báo cáo nghiệm thu](docs/BAO_CAO_NGHIEM_THU_ZERO_TRUST.md).
 
 ## Bắt đầu
+
+**Dùng chung mạng, Docker chỉ trên máy chính:** xem [bật máy chủ, kết nối máy phụ và đổi Wi-Fi/hotspot](docs/CHAY_CHUNG_MANG_NOI_BO.md).
+Máy chính có lối tắt `http://localhost:15175`; máy phụ dùng địa chỉ HTTPS của máy chính.
+Mở cổng LAN cần PowerShell Administrator và cài CA công khai trên máy phụ.
+
+**Bổ sung thiết bị chính/App ID:** xem [luồng Keycloak, thiết bị và cảnh báo](docs/LUONG_KEYCLOAK_THIET_BI_CANH_BAO.md) để biết cách đăng ký, ghi nhớ 30 ngày, cài ứng dụng Android và phạm vi iOS. Thay đổi mới cần migration và cập nhật đồng bộ trước khi dùng trên môi trường vận hành.
 
 **Cài đặt trên máy mới:** đọc [khởi tạo máy mới](docs/KHOI_TAO_MAY_MOI.md) để provision IAM trước, xuất seed từ ID thực và kiểm tra bootstrap trước khi tạo SQLite. Không mang seed/SQLite của máy khác sang realm mới; không chạy setup trên DB đã hoạt động. Với năm tài khoản đang lệch ID, dùng [quy trình đối soát](docs/DOI_SOAT_ID_TAI_KHOAN_DEMO.md) có phê duyệt riêng.
 
@@ -34,6 +48,8 @@ Vận hành hệ thống có dữ liệu: đọc [hướng dẫn khởi động]
 Mật khẩu/OTP chỉ nhập tại Keycloak. Token giữ trong bộ nhớ adapter; Backend quyết định quyền và điều kiện đóng sự cố. Đề xuất không phải thực thi; chỉ `resolution.verified=true` xác nhận điều kiện khắc phục đã được Backend kiểm tra.
 
 ## Tài liệu hiện hành
+
+- [Quản trị mở rộng, nhiệm vụ admin, sao lưu và nhật ký](docs/VAN_HANH_QUAN_TRI_NANG_CAO.md) — source bổ sung 14/12/2026, chưa kiểm thử/migration/triển khai theo yêu cầu.
 
 - [Chức năng, quyền và API](docs/CHUC_NANG_VA_API.md).
 - [Hướng dẫn Web A/Web B](docs/HUONG_DAN_SU_DUNG.md).

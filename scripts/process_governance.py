@@ -66,6 +66,8 @@ def main():
         workflow=dict(row)
     if workflow['source']!='ldap' or workflow['approval']!='approved' or workflow['state']=='synced' or not workflow['attempts']:raise RuntimeError('Execute an approved LDAP workflow from Web B first. No source changes were made.')
     if workflow['source_done']:raise RuntimeError('Source receipt is already recorded. Reconcile from Web B; do not replay this source change.')
+    if not workflow.get('reviewer_id') or workflow['reviewer_id'] == workflow['creator_id']:
+        raise RuntimeError('Independent lifecycle approval is required before writing LDAP.')
     if not re.fullmatch(r'ldap-[a-zA-Z0-9._-]{1,45}',workflow['username']):raise RuntimeError('Not a managed LDAP username.')
     if workflow['state']=='running' and not (args.resume and workflow['step']=='source_write'):raise RuntimeError('A backend/source operation is running. Inspect/stop the previous writer before a deliberate --resume.')
     with sqlite3.connect(database) as db:

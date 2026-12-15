@@ -4,6 +4,11 @@ import os
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
+
+# Make direct execution from the repository root behave the same as execution
+# from the scripts directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_phase3 import ROOT, NODE, PRELOAD, SUITES
 
 

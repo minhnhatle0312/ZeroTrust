@@ -8,7 +8,7 @@ const {createDirectory}=require('./directory');
 const NOW=new Date('2026-11-08T03:00:00Z'),note='Approved isolated regression scenario';
 async function fixture(options={}){
   const store=openStore(':memory:'),remote=new Map();
-  for(const [id,role,team] of [['a','admin','Ops'],['e','employee','Alpha'],['x','employee','Beta'],['m','manager','Alpha'],['u','auditor','Ops']]){
+  for(const [id,role,team] of [['a','admin','Ops'],['b','admin','Ops'],['e','employee','Alpha'],['x','employee','Beta'],['m','manager','Alpha'],['u','auditor','Ops']]){
     store.run('INSERT INTO staff(id,username,name,email,team,role) VALUES(?,?,?,?,?,?)',id,'test-'+id,'Demo '+id,id+'@example.test',team,role);
     remote.set(id,{id,name:'Demo '+id,email:id+'@example.test',roles:[role],enabled:true,security:{required:true,configured:true,requiredActions:[]}});
   }
@@ -28,7 +28,7 @@ async function fixture(options={}){
 }
 function scenario(name,fn,options){test(name,async()=>{const f=await fixture(options);try{await fn(f);}finally{await f.close();}});}
 async function requestGrant(f,user='e',resource='team-report'){const r=await f.req(user,'/api/me/access/requests','POST',{resource,days:2,note});assert.equal(r.status,201,JSON.stringify(r.body));return r.body.id;}
-async function workflow(f,body){let r=await f.req('a','/api/security/governance/workflows','POST',{...body,note});assert.equal(r.status,201,JSON.stringify(r.body));let w=r.body.workflow;r=await f.req('a',`/api/security/governance/workflows/${w.id}/decision`,'POST',{decision:'approve',version:w.version,note});assert.equal(r.status,200);return r.body.workflow;}
+async function workflow(f,body){let r=await f.req('a','/api/security/governance/workflows','POST',{...body,note});assert.equal(r.status,201,JSON.stringify(r.body));let w=r.body.workflow;r=await f.req('b',`/api/security/governance/workflows/${w.id}/decision`,'POST',{decision:'approve',version:w.version,note});assert.equal(r.status,200);return r.body.workflow;}
 async function execute(f,w,password){const r=await f.req('a',`/api/security/governance/workflows/${w.id}/execute`,'POST',{version:w.version,note,...(password?{password}:{})});assert.equal(r.status,202,JSON.stringify(r.body));for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,5));const row=f.store.one('SELECT * FROM lifecycle_workflows WHERE id=?',w.id);if(row.state!=='running')return row;}throw Error('Worker timed out');}
 
 for(const [path,method,body] of [['/api/security/central/health','GET'],['/api/security/central/events','GET'],['/api/security/central/detection/status','GET'],['/api/security/governance','GET'],['/api/security/directory','GET'],['/api/security/central/detection/run','POST',{}]])scenario('SECURITY: employee denied '+path,async f=>assert.equal((await f.req('e',path,method,body)).status,403));
@@ -95,7 +95,7 @@ scenario('JCL: outage preserves hold, blocks legacy mutations',async f=>{const w
 scenario('JCL: live target promotion prevents approval and execution of an already drafted workflow',async f=>{
  const make=()=>f.req('a','/api/security/governance/workflows','POST',{kind:'leave',targetId:'e',note});
  const draft=(await make()).body.workflow;
- const decision=()=>f.req('a','/api/security/governance/workflows/'+draft.id+'/decision','POST',{decision:'approve',version:draft.version,note});
+ const decision=()=>f.req('b','/api/security/governance/workflows/'+draft.id+'/decision','POST',{decision:'approve',version:draft.version,note});
  f.remote.get('e').roles.push('admin');
  assert.equal((await decision()).body.code,'PROTECTED_ADMIN');
  f.remote.get('e').roles=['employee'];

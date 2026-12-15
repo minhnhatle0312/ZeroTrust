@@ -151,7 +151,8 @@ function assertFresh(store) {
   else if (file !== '') fail('DATABASE_IDENTITY_UNKNOWN');
   const tables = store.all("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'");
   if (tables.some(({ name }) => ['copy_dev_identity', 'employee_profiles', 'employee_avatars', 'devices',
-    'device_enrollments', 'device_challenges', 'device_credentials'].includes(name))) fail('COPY_DEV_ALREADY_INITIALIZED');
+    'device_enrollments', 'device_challenges', 'device_credentials', 'attendance_sessions',
+    'attendance_qr_challenges'].includes(name))) fail('COPY_DEV_ALREADY_INITIALIZED');
   for (const { name } of tables) {
     if (name !== 'incident_migrations' && store.one('SELECT 1 AS present FROM "' + name.replaceAll('"', '""') + '" LIMIT 1')) {
       fail('DATABASE_NOT_EMPTY');
@@ -201,6 +202,9 @@ function writeCopyDevDatabase({ store, manifest, staff, accounts, verifiedPlan }
     require('./avatars').installSchema(store.db);
     require('./devices').installSchema(store.db);
     require('./device-enrollment-schema').installSchema(store.db);
+    require('./attendance-sessions').installSchema(store.db);
+    require('./attendance-qr').installSchema(store.db);
+    require('./device-policy').installSchema(store.db);
     require('./central-audit').installAuditSchema({ ...store, tx: fn => fn() });
     validateCompletedDatabase(store, manifest, verifiedPlan.verified);
     return {

@@ -46,7 +46,26 @@ function keycloakAdmin({ issuer, clientId, clientSecret, redirect = 'follow' }) 
     if(verify)await verify();
     return call(path,method,body);
   }
+  async function forgetBrowsers(id,verify) {
+    const p='/users/'+encodeURIComponent(id);
+    const credentials=await call(p+'/credentials');
+    for(const credential of credentials.filter(c=>c.type==='nhip-trusted-browser'))
+      await writeIf(verify,p+'/credentials/'+encodeURIComponent(credential.id),'DELETE');
+  }
   return {
+    forgetBrowsers,
+    async browserPreference(id) {
+      const p='/users/'+encodeURIComponent(id),user=await call(p),credentials=await call(p+'/credentials');
+      return {enabled:user.attributes?.['nhip.browser.remember.enabled']?.[0]!=='false',rememberedCount:credentials.filter(c=>c.type==='nhip-trusted-browser').length};
+    },
+    async setBrowserPreference(id,enabled) {
+      const p='/users/'+encodeURIComponent(id),user=await call(p);
+      await call(p,'PUT',{attributes:{...user.attributes,'nhip.browser.remember.enabled':[String(enabled)]}});
+      if(!enabled)await forgetBrowsers(id);
+      const result=await this.browserPreference(id);
+      if(result.enabled!==enabled)throw Error('Browser preference was not persisted');
+      return result;
+    },
     async accountAuthority(id) {
       const path='/users/'+encodeURIComponent(id);
       const [user, mappings]=await Promise.all([call(path),call(path+'/role-mappings/realm/composite')]);
@@ -201,7 +220,7 @@ function keycloakAdmin({ issuer, clientId, clientSecret, redirect = 'follow' }) 
       await writeIf(verify,p,'PUT',{...user,...(!user.federationLink?{attributes:{...user.attributes,'nhip.mfa.required':['true']}}:{}),requiredActions:[...new Set([...(user.requiredActions || []),'CONFIGURE_TOTP'])]});
       await writeIf(verify,p+'/logout','POST');
       const credentials=await call(p+'/credentials');
-      for(const credential of credentials.filter(c=>c.type==='otp'))await writeIf(verify,p+'/credentials/'+encodeURIComponent(credential.id),'DELETE');
+      for(const credential of credentials.filter(c=>['otp','nhip-trusted-browser'].includes(c.type)))await writeIf(verify,p+'/credentials/'+encodeURIComponent(credential.id),'DELETE');
     },
     async sessions(id) {return (await call('/users/'+encodeURIComponent(id)+'/sessions')).map(s=>({id:s.id,ipAddress:s.ipAddress,start:s.start,lastAccess:s.lastAccess,clients:Object.values(s.clients || {}),device:s.rememberMe?'Phiên ghi nhớ':'Trình duyệt (Keycloak không cung cấp tên thiết bị)'}));},
     async endSession(id,sid,verify) {
@@ -213,12 +232,12 @@ function keycloakAdmin({ issuer, clientId, clientSecret, redirect = 'follow' }) 
     async sessionActive(id,sid) { return (await call(`/users/${encodeURIComponent(id)}/sessions`)).some(s=>s.id===sid); },
     async remediate(id, action,verify) {
       const p = `/users/${encodeURIComponent(id)}`;
-      if(action === 'revoke') return writeIf(verify,p+'/logout','POST');
+      if(action === 'revoke') {await forgetBrowsers(id,verify);return writeIf(verify,p+'/logout','POST');}
       const user = await call(p);
       if(['disable','enable'].includes(action)) await writeIf(verify,p,'PUT',{...user,enabled:action === 'enable'});
       else if(action === 'require-mfa') await writeIf(verify,p,'PUT',{...user,attributes:{...user.attributes,'nhip.mfa.required':['true']},requiredActions:[...new Set([...(user.requiredActions || []),'CONFIGURE_TOTP'])]});
       else throw new Error('Unsupported action');
-      if(action !== 'enable') await writeIf(verify,p+'/logout','POST');
+      if(action !== 'enable') {await forgetBrowsers(id,verify);await writeIf(verify,p+'/logout','POST');}
     },
     async ready() {await token();const r=await fetch(issuer+'/.well-known/openid-configuration',{redirect,signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error('Identity unavailable');return true;},
     async activeSessionCount() {

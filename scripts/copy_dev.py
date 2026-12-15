@@ -13,7 +13,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).absolute().parents[1]
-APPROVED_ROOT = Path('D:/ZeroTrust - Copy')
+# The checked-out project is the approved Copy-Dev workspace for this machine.
+# Keep this explicit so the guard cannot silently follow a different checkout.
+APPROVED_ROOT = Path('D:/IAM-ZeroTrust')
 PROJECT = 'zt-copy-dev'
 CONTEXT = 'desktop-linux'
 REALM = 'company-iam-copy-dev'
@@ -84,9 +86,14 @@ def child_env():
 
 
 def docker_executable():
-    candidate = Path('C:/Program Files/Docker/Docker/resources/bin/docker.exe')
-    require(candidate.is_file(), 'DOCKER_CLI_UNAVAILABLE')
-    return str(candidate)
+    candidates = [
+        Path('C:/Program Files/Docker/Docker/resources/bin/docker.exe'),
+        Path(os.environ.get('LOCALAPPDATA', '')) / 'Programs/DockerDesktop/resources/bin/docker.exe',
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    raise Stop('DOCKER_CLI_UNAVAILABLE')
 
 
 def read_command(operation):

@@ -21,7 +21,7 @@ function permissions(user) {
 }
 
 function registerWeek5(app,c) {
-  const {store,identity,roles,send,mutate,fields,reject,text,staffView,now,checkAccount,readiness}=c;
+  const {store,identity,roles,send,mutate,fields,reject,text,staffView,now,checkAccount,readiness,multiAttendance,attendanceSessions}=c;
   const admin=roles('admin'),securityRole=roles('admin','auditor');
   function target(req) {
     const user=store.one('SELECT * FROM staff WHERE id=?',req.params.id);
@@ -41,6 +41,22 @@ function registerWeek5(app,c) {
     }catch{reject(503,'IDENTITY_UNAVAILABLE','Chưa đọc được trạng thái bảo mật tại Keycloak.');}
   }
   app.get('/api/me/security',async(req,res)=>send(req,res,200,{security:await securityState(req.staff),permissions:permissions(req.staff)}));
+  app.get('/api/me/remembered-browsers',async(req,res)=>{
+    let preference;try{preference=await identity.browserPreference(req.staff.id);}catch{reject(503,'IDENTITY_UNAVAILABLE','Chưa đọc được thiết lập ghi nhớ.');}
+    send(req,res,200,preference);
+  });
+  app.put('/api/me/remembered-browsers',async(req,res)=>{
+    fields(req.body,['enabled']);if(typeof req.body.enabled!=='boolean')reject(400,'INVALID_ACTION','Cần trạng thái bật/tắt hợp lệ.');
+    let preference;try{preference=await identity.setBrowserPreference(req.staff.id,req.body.enabled);}catch{reject(503,'IDENTITY_UNAVAILABLE','Chưa xác nhận cập nhật ghi nhớ. Tải lại để đối chiếu.');}
+    store.event(req,200,req.body.enabled?'BROWSER_REMEMBER_ENABLED':'BROWSER_REMEMBER_DISABLED',req.staff.id);
+    send(req,res,200,{...preference,message:req.body.enabled?'Đã cho phép ghi nhớ. Ở lần xác thực OTP tiếp theo, chọn ghi nhớ trên máy cá nhân.':'Đã tắt và thu hồi ghi nhớ trên mọi trình duyệt.'});
+  });
+  app.post('/api/me/remembered-browsers/revoke',async(req,res)=>{
+    fields(req.body,[]);
+    try{await identity.forgetBrowsers(req.staff.id);}catch{reject(503,'IDENTITY_UNAVAILABLE','Chưa thu hồi được ghi nhớ trình duyệt. Hãy thử lại.');}
+    store.event(req,200,'REMEMBERED_BROWSERS_REVOKED',req.staff.id);
+    send(req,res,200,{message:'Đã bỏ ghi nhớ trên mọi trình duyệt. Lần đăng nhập sau cần OTP.'});
+  });
   app.get('/api/admin/users/:id/security',admin,async(req,res)=>{
     const user=target(req);
     send(req,res,200,{user:staffView(user),security:await securityState(user),permissions:permissions(user),
@@ -50,6 +66,7 @@ function registerWeek5(app,c) {
     fields(req.body,['note','verification']);
     if(!text(req.body.note,10,300)||!text(req.body.verification,10,200))reject(400,'INVALID_RECOVERY','Cần lý do và mã tham chiếu xác minh danh tính; không nhập mã OTP hoặc bí mật.');
     const authTime=req.claims.auth_time,current=Math.floor(now().getTime()/1000);
+    if(!req.claims.amr?.includes('otp'))reject(401,'REAUTH_REQUIRED','Khôi phục MFA cần xác thực bằng OTP. Bỏ ghi nhớ trình duyệt và đăng nhập lại trước khi thực hiện.');
     if(!Number.isInteger(authTime)||authTime>current+30||current-authTime>120)reject(401,'REAUTH_REQUIRED','Đăng nhập xác thực lại trong 2 phút trước khi khôi phục MFA.');
     const actorSecurity=req.accountSecurity || await securityState(req.staff);
     if(!actorSecurity.configured)reject(403,'MFA_REQUIRED_FOR_RECOVERY','Quản trị viên cần đăng ký MFA trước khi thực hiện khôi phục thiết bị.');
@@ -112,8 +129,12 @@ function registerWeek5(app,c) {
     const month=req.query.month || new Date(now().getTime()+7*3600000).toISOString().slice(0,7);
     if(typeof month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))reject(400,'INVALID_DATE','Tháng không hợp lệ.');
     const records=store.all('SELECT * FROM attendance WHERE user_id=? AND day LIKE ? ORDER BY day',req.staff.id,month+'%');
+    if(multiAttendance)for(const record of records)record.sessions=attendanceSessions.forDay(store,record.user_id,record.day);
     const requests=store.all('SELECT c.*,s.name AS reviewer_name FROM corrections c LEFT JOIN staff s ON s.id=c.reviewer_id WHERE c.user_id=? AND c.day LIKE ? ORDER BY c.created_at DESC',req.staff.id,month+'%');
-    send(req,res,200,{month,records,requests,kpi:{days:records.length,lateDays:records.filter(r=>r.late_minutes>0).length,lateMinutes:records.reduce((n,r)=>n+r.late_minutes,0),hours:records.reduce((n,r)=>n+(r.check_out?Math.max(0,(Date.parse(r.check_out)-Date.parse(r.check_in))/3600000):0),0),pending:requests.filter(r=>r.status==='pending').length,approved:requests.filter(r=>r.status==='approved').length},scope:'self'});
+    const hours=records.reduce((total,row)=>total+(row.sessions?.length
+      ?row.sessions.reduce((sum,session)=>sum+(session.check_out?Math.max(0,(Date.parse(session.check_out)-Date.parse(session.check_in))/3600000):0),0)
+      :row.check_out?Math.max(0,(Date.parse(row.check_out)-Date.parse(row.check_in))/3600000):0),0);
+    send(req,res,200,{month,records,requests,kpi:{days:records.length,lateDays:records.filter(r=>r.late_minutes>0).length,lateMinutes:records.reduce((n,r)=>n+r.late_minutes,0),hours,pending:requests.filter(r=>r.status==='pending').length,approved:requests.filter(r=>r.status==='approved').length},scope:'self'});
   });
 
   app.get('/api/security/actions',securityRole,(req,res)=>{

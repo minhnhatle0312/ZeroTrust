@@ -1,0 +1,15 @@
+:root[data-app=security]{--brand:#2357bd;--brand-dark:#111d35;--mint:#e8effc}
+.shell-appearance select{border:1px solid var(--line);border-radius:8px;padding:7px;background:var(--paper);color:var(--ink);max-width:104px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:root[data-theme=dark]{color-scheme:dark;--ink:#edf3ef;--muted:#b6c4bd;--line:#3b4b44;--brand:#75c6a0;--brand-dark:#142b21;--paper:#202b26;--canvas:#151c18;--mint:#2b4034;background:var(--canvas);color:var(--ink)}
+:root[data-theme=dark][data-app=security]{--brand:#a7c6ff;--brand-dark:#111d35;--paper:#1b2a42;--canvas:#101b2c;--line:#3c506e;--mint:#293e60}
+:root[data-theme=dark] :is(.shell-header,.ui-panel,.ui-stat,.ui-feature,.ui-dialog,.ui-app-card,.ui-empty,.ui-table,.ui-pagination,.ui-toolbar,.device-row,.device-phone,.workspace-hero,.workspace-card){background:var(--paper);color:var(--ink);border-color:var(--line)}
+:root[data-theme=dark] :is(input,textarea,select,.ui-search,.shell-global-search,.ui-button.secondary){background:var(--canvas);color:var(--ink);border-color:var(--line)}
+:root[data-theme=dark] :is(.ui-table th,.ui-table td,.ui-table td small,.ui-feature p,.ui-page-heading p,.ui-panel-heading p,.ui-stat-text>span,.ui-stat-text>small,.ui-dialog-header p,.ui-form-help,.shell-footer,.shell-breadcrumb>span,.shell .logout-button){color:var(--muted)}
+:root[data-theme=dark] :is(.ui-table thead,.ui-table tr:hover,.ui-command-list button:hover){background:var(--mint)}
+:root[data-theme=dark] .ui-button:not(.secondary):not(.danger){background:var(--brand);color:#13271d}
+:root[data-theme=dark][data-app=security] .ui-button:not(.secondary):not(.danger){color:#142644}
+:root[data-theme=dark] .ui-dialog::backdrop{background:#000a}
+:root[data-theme=dark] :is(.device-note,.device-qr,.attendance-qr){background:var(--paper);color:var(--ink)}
+:root[data-theme=dark] :is(.device-qr svg,.attendance-qr svg){background:white;color:black}
+@media(max-width:600px){.shell-appearance select{width:75px;font-size:12px;padding:6px 2px}}

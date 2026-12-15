@@ -183,6 +183,8 @@ def validate_runtime_database(target, manifest):
             required = {
                 'staff': {'id','username','role','team','governance_state','identity_source','mfa_required'},
                 'attendance': {'id','user_id','day'}, 'corrections': {'id','user_id','status'},
+                'attendance_sessions': {'id','user_id','day','check_in','check_out'},
+                'attendance_qr_challenges': {'hash','owner','action','issued','expires','state'},
                 'events': {'id','decision'}, 'identity_events': {'id','time','type'},
                 'actions': {'id','state'}, 'employee_profiles': {'staff_id','updated_at'},
                 'employee_avatars': {'staff_id','revision','image'}, 'audit_meta': {'key','value'},

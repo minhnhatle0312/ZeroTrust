@@ -93,7 +93,11 @@ function registerOperations(app,c) {
     if(store.one('SELECT id FROM staff WHERE username=? COLLATE NOCASE',b.username))reject(409,'DUPLICATE_USER','Tên đăng nhập đã tồn tại.');
     if(b.username.startsWith('ldap-')||store.one("SELECT id FROM lifecycle_workflows WHERE username=? COLLATE NOCASE AND approval IN ('requested','approved') AND state<>'synced'",b.username))reject(409,'WORKFLOW_EXISTS','Tên này dành cho nguồn LDAP hoặc đang có quy trình Join; xử lý trong quản trị vòng đời.');
     assertIdentityUnique(store,b);
-    let created;try{created=await identity.createUser({...b,name:b.name.trim()});}catch(e){reject(e.status===409?409:503,e.status===409?'DUPLICATE_USER':'IDENTITY_UNAVAILABLE',e.status===409?'Tên đăng nhập đã tồn tại ở Keycloak.':'Chưa tạo được tài khoản tại Keycloak. Hãy thử lại.');}
+    let created;try{created=await identity.createUser({...b,name:b.name.trim()});}catch(e){
+      if(e.status===409)reject(409,'DUPLICATE_USER','Tên đăng nhập đã tồn tại ở Keycloak.');
+      if([401,403].includes(e.status||e.httpStatus))reject(503,'IDENTITY_ADMIN_PERMISSION_MISSING','Keycloak từ chối quyền provisioning của Backend. Quản trị viên Keycloak cần kiểm tra quyền service account; ứng dụng không tự nâng quyền.');
+      reject(503,'IDENTITY_UNAVAILABLE','Chưa tạo được tài khoản tại Keycloak. Hãy thử lại.');
+    }
     try{mutate(req,res,'USER_CREATED',()=>{assertIdentityUnique(store,b);bindings.assertAvailable(created.id);store.run('INSERT INTO staff(id,username,name,team,role,email) VALUES(?,?,?,?,?,?)',created.id,b.username,b.name.trim(),b.team.trim(),b.role,b.email.trim());return {message:'Đã tạo nhân viên. Người dùng phải đổi mật khẩu ở lần đăng nhập đầu.',user:staffView(store.one('SELECT * FROM staff WHERE id=?',created.id))};},201);}
     catch(e){await identity.containNewIdentity(created.id).catch(()=>{});throw e;}
   });
@@ -106,7 +110,7 @@ function registerOperations(app,c) {
       if(store.one("SELECT id FROM actions WHERE target_id=? AND state='pending'",u.id))reject(409,'ACTION_PENDING','Tài khoản đang có thao tác khác.');
       const desired=action==='update-profile'?{name:req.body.name.trim(),team:req.body.team.trim(),role:req.body.role,email:req.body.email?.trim() || u.email,disabled:!!u.disabled}:null;
       store.run('INSERT INTO actions(id,actor_id,target_id,action,note,time,state,desired_json) VALUES(?,?,?,?,?,?,?,?)',id,req.staff.id,u.id,action,req.body.note.trim(),now().toISOString(),'pending',desired?JSON.stringify(desired):null);
-      store.run('UPDATE staff SET revoked_before=?,disabled=? WHERE id=?',Math.floor(now().getTime()/1000),action==='update-profile'?1:u.disabled,u.id);store.event(req,202,'ACCOUNT_CHANGE_REQUESTED',u.id);
+      store.run('UPDATE staff SET revoked_before=?,disabled=? WHERE id=?',Math.floor(now().getTime()/1000),['update-profile','remove-employee'].includes(action)?1:u.disabled,u.id);store.event(req,202,'ACCOUNT_CHANGE_REQUESTED',u.id);
     });
     try{await remote(u);checkAccount?.invalidate?.(u.id);}catch {
       if(action==='update-profile')await identity.remediate(u.id,'disable').catch(()=>{});
@@ -116,7 +120,17 @@ function registerOperations(app,c) {
     try {
       await identity.managementTarget(u.id);
       protectedTarget(req);
-      mutate(req,res,'ACCOUNT_CHANGE_SYNCED',()=>{if(action==='update-profile')assertIdentityUnique(store,{email:req.body.email?.trim()},u.id);commit(u);store.run("UPDATE actions SET state='synced',remote_state='confirmed',updated_at=?,message=? WHERE id=?",now().toISOString(),'Đã xác nhận tại Keycloak.',id);notifyStaff(u,'Tài khoản được cập nhật','Quản trị viên đã cập nhật '+(action==='reset-password'?'mật khẩu tạm thời. Hãy đăng nhập lại và đổi mật khẩu.':'hồ sơ hoặc quyền của bạn. Hãy đăng nhập lại.'));return {message:'Đã cập nhật. Người dùng cần đăng nhập lại.'};});
+      mutate(req,res,'ACCOUNT_CHANGE_SYNCED',()=>{
+        if(action==='update-profile')assertIdentityUnique(store,{email:req.body.email?.trim()},u.id);
+        commit(u);
+        store.run("UPDATE actions SET state='synced',remote_state='confirmed',updated_at=?,message=? WHERE id=?",now().toISOString(),'Đã xác nhận tại Keycloak.',id);
+        if(action==='remove-employee'){
+          notifyStaff(u,'Tài khoản ngừng hoạt động','Quản trị viên đã xóa nhân viên khỏi hoạt động và thu hồi quyền đăng nhập.');
+          return {message:'Đã xóa nhân viên khỏi hoạt động. Lịch sử chấm công được giữ để tra cứu.'};
+        }
+        notifyStaff(u,'Tài khoản được cập nhật','Quản trị viên đã cập nhật '+(action==='reset-password'?'mật khẩu tạm thời. Hãy đăng nhập lại và đổi mật khẩu.':'hồ sơ hoặc quyền của bạn. Hãy đăng nhập lại.'));
+        return {message:'Đã cập nhật. Người dùng cần đăng nhập lại.'};
+      });
     } catch(error) {
       // The remote operation may already have committed. Keep a durable task;
       // never replay a password reset from an audit record.
@@ -134,6 +148,17 @@ function registerOperations(app,c) {
     if(target(req).identity_source==='ldap')reject(409,'DIRECTORY_READ_ONLY','Mật khẩu LDAP phải được đổi tại nguồn; ứng dụng không tạo mật khẩu local thay thế.');
     fields(req.body,['password','note']);if(!validPassword(req.body.password)||!text(req.body.note,10,300))reject(400,'INVALID_PASSWORD','Mật khẩu 12–128 ký tự gồm chữ hoa, chữ thường và số; lý do ít nhất 10 ký tự.');
     await change(req,res,'reset-password',u=>identity.resetPassword(u.id,req.body.password),()=>{});
+  });
+  app.delete('/api/admin/users/:id',admin,async(req,res)=>{
+    const user=protectedTarget(req);
+    if(user.identity_source==='ldap')reject(409,'DIRECTORY_READ_ONLY','Nhân viên LDAP cần được cho nghỉ việc tại nguồn rồi đồng bộ.');
+    fields(req.body,['note']);
+    if(!text(req.body.note,10,300))reject(400,'INVALID_NOTE','Cần lý do xóa nhân viên từ 10 đến 300 ký tự.');
+    if(store.one("SELECT id FROM lifecycle_workflows WHERE target_id=? AND state<>'synced' AND approval IN ('requested','approved')",user.id))reject(409,'WORKFLOW_EXISTS','Nhân viên đang có quy trình vòng đời cần hoàn tất.');
+    await change(req,res,'remove-employee',u=>identity.remediate(u.id,'disable',async()=>{await identity.managementTarget(u.id);protectedTarget(req);}),u=>{
+      store.run("UPDATE staff SET disabled=1,governance_state='left',security_updated_at=? WHERE id=?",now().toISOString(),u.id);
+      store.run("UPDATE access_requests SET state=CASE WHEN state='pending' THEN 'cancelled' ELSE 'revoked' END,review_note=?,reviewed_at=? WHERE user_id=? AND state IN ('pending','approved')",req.body.note.trim(),now().toISOString(),u.id);
+    });
   });
   async function sessions(req,res,u){try{const items=await identity.sessions(u.id);send(req,res,200,{sessions:items.map(s=>({...s,current:s.id===req.claims.sid}))});}catch{reject(503,'IDENTITY_UNAVAILABLE','Chưa đọc được phiên đăng nhập từ Keycloak.');}}
   app.get('/api/admin/users/:id/sessions',admin,(req,res)=>sessions(req,res,target(req)));

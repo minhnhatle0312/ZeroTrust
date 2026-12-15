@@ -26,7 +26,8 @@ Auditor không hoàn toàn chỉ đọc Web B: gán nhãn Detection và snapshot
 | API/nhóm | Quyền và mục đích |
 |---|---|
 | `/api/profile` | Hồ sơ đã xác thực; token phải khớp danh tính/role server |
-| `/api/attendance`, POST `/check-in`, `/check-out` dưới `/api/attendance` | Nghiệp vụ cá nhân, token Web A |
+| `/api/attendance`, POST `/check-in`, `/check-out` dưới `/api/attendance` | Nghiệp vụ cá nhân, token Web A; Copy-Dev yêu cầu QR và từ chối chấm công trực tiếp |
+| POST `/api/attendance/qr`, `/qr/status`, `/qr/scan/:action` | Copy-Dev: QR tối đa 60 giây, một lượt sử dụng, gắn với chủ tài khoản và khóa thiết bị đã liên kết; scan thành công/QR hết hạn sẽ xoay mã |
 | `/api/corrections`, PATCH `/api/corrections/:id`, POST `/api/corrections/:id/cancel` | Tạo/đọc đơn cá nhân, reviewer đúng phạm vi, chủ đơn rút pending |
 | `/api/team` | Manager/admin, phạm vi theo Backend |
 | `/api/me/access`, `/api/me/access/requests`, `/api/governance/approvals` | Yêu cầu/phê duyệt quyền theo chủ thể và approver |
@@ -43,6 +44,8 @@ Auditor không hoàn toàn chỉ đọc Web B: gán nhãn Detection và snapshot
 | `/api/notifications`, PATCH `/:id/read`, POST `/read-all` dưới `/api/notifications` | Theo đối tượng/audience; đánh dấu đọc là ghi dữ liệu |
 
 Các đường dẫn nhóm không ngụ ý mọi phương thức được hỗ trợ; handler trong `backend/app.js`, `operations.js`, `week5.js`, `governance.js`, `directory.js`, `central-audit.js`, `incidents.js` là căn cứ. Giao diện không cấp quyền chỉ bằng việc ẩn/hiện menu.
+
+Trong profile Copy-Dev, `GET /api/attendance` và `/api/me/workspace` trả thêm `sessions` theo từng ngày; tổng giờ cộng các cặp Vào/Ra thay vì lấy khoảng từ lần vào đầu đến lần ra cuối. Khởi tạo Copy-Dev mới tạo schema này; database Copy-Dev đã có cần migration tường minh, được kiểm tra marker và phải có backup/cho phép vận hành riêng. Backend không tự migrate khi khởi động.
 
 ## Dữ liệu, tìm kiếm và lỗi
 

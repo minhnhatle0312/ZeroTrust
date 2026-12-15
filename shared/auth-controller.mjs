@@ -4,7 +4,7 @@ export const INIT_OPTIONS = Object.freeze({
   checkLoginIframe:false, enableLogging:false,
 });
 const expired = new Set(['INVALID_TOKEN','SESSION_REVOKED','SSO_SESSION_ENDED','MISSING_TOKEN']);
-const required = new Set(['MFA_SETUP_REQUIRED','REQUIRED_ACTION_PENDING']);
+const required = new Set(['MFA_SETUP_REQUIRED','MFA_ASSURANCE_REQUIRED','REQUIRED_ACTION_PENDING']);
 const denied = new Set(['DASHBOARD_ACCESS_DENIED','CLIENT_SCOPE_DENIED','INSUFFICIENT_ROLE','UNREGISTERED',
   'ACCOUNT_DISABLED','DIRECTORY_ACCESS_CHANGED','GOVERNANCE_HOLD']);
 
@@ -77,9 +77,17 @@ export function createAuthController({keycloak,probe,checkIdentity=async()=>{},a
     async login() {
       if(disposed||['checking','authenticating','signing-out'].includes(state.status))return;
       if(!initialized){reload();return;}
+      const previousStatus=state.status;
       version++;
       set({status:'authenticating',message:''});
-      try {await withDeadline(async()=>{await checkIdentity();await keycloak.login({redirectUri:callbackUri});},timeout);}
+      try {
+        await withDeadline(async()=>{
+          await checkIdentity();
+          const options={redirectUri:callbackUri};
+          if(previousStatus==='required') {options.acrValues='2';options.maxAge=3600;}
+          await keycloak.login(options);
+        },timeout);
+      }
       catch {set({status:'unavailable',message:'Chưa chuyển được đến Keycloak. Hãy kiểm tra kết nối rồi thử lại.'});}
     },
     logout:signOut,

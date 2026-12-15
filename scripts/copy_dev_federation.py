@@ -68,7 +68,7 @@ def service_account_id():
     return value
 
 
-def check_grants(get, account, realm):
+def check_grants(get, account, realm, *, require_client_scope=True):
     prefix = '/users/' + account
     guard.require(get(prefix + '/groups?max=1') == [], 'SERVICE_ACCOUNT_GROUP')
     effective = {role['name'] for role in get(prefix + '/role-mappings/realm/composite')}
@@ -83,15 +83,17 @@ def check_grants(get, account, realm):
     management_roles = '/role-mappings/clients/' + matches[0]['id']
     direct_management = get(prefix + management_roles)
     effective_management = get(prefix + management_roles + '/composite')
-    allowed_management_direct = {'view-users'}
-    # In Keycloak 26.8, view-users is a composite of query-users and query-groups.
-    # Permit those only in the effective set; they are not approved direct grants.
+    allowed_management_direct = {'view-users', 'query-users', 'query-groups', 'manage-users'}
     direct_names = {role['name'] for role in direct_management}
     effective_names = {role['name'] for role in effective_management}
-    expected_management_effective = (
-        {'view-users', 'query-users', 'query-groups'} if 'view-users' in effective_names else set()
-    )
+    expected_management_effective = {'view-users', 'query-users', 'query-groups'} \
+        if 'view-users' in effective_names else set()
+    if 'manage-users' in direct_names:
+        expected_management_effective.add('manage-users')
     guard.require(direct_names <= allowed_management_direct and
+                  (not direct_names.intersection({'query-users', 'query-groups'}) or
+                   {'query-users', 'query-groups'} <= direct_names) and
+                  ('manage-users' not in direct_names or 'view-users' in effective_names) and
                   effective_names == expected_management_effective and direct_names <= effective_names,
                   'SERVICE_ACCOUNT_MANAGEMENT_ROLE')
     offset = 0
@@ -107,6 +109,104 @@ def check_grants(get, account, realm):
         if len(clients) < 100:
             break
         offset += len(clients)
+    if require_client_scope:
+        check_client_scope_grants(get, matches[0]['id'], require_manage_users=True)
+    return matches[0]['id']
+
+
+def check_client_scope_grants(get, management_id, *, require_manage_users):
+    clients = get('/clients?clientId=copy-dev-control')
+    guard.require(len(clients) == 1 and clients[0].get('clientId') == 'copy-dev-control'
+                  and valid_uuid(clients[0].get('id')), 'SERVICE_ACCOUNT_CLIENT')
+    control_id = clients[0]['id']
+    client = get('/clients/'+control_id)
+    guard.require(client.get('enabled') is True and client.get('serviceAccountsEnabled') is True and
+                  client.get('publicClient') is False and client.get('fullScopeAllowed') is False and
+                  client.get('standardFlowEnabled') is False and
+                  client.get('directAccessGrantsEnabled') is False and
+                  client.get('implicitFlowEnabled') is False and
+                  not client.get('authorizationServicesEnabled'), 'SERVICE_ACCOUNT_CLIENT_POLICY')
+    mapping = '/clients/'+control_id+'/scope-mappings/clients/'+management_id
+    direct_names = {role['name'] for role in get(mapping)}
+    effective_names = {role['name'] for role in get(mapping+'/composite')}
+    allowed = {'view-users', 'query-users', 'query-groups', 'manage-users'}
+    expected = {'view-users', 'query-users', 'query-groups'} if 'view-users' in effective_names else set()
+    if 'manage-users' in effective_names:
+        expected.add('manage-users')
+    guard.require(direct_names <= allowed and
+                  (not direct_names.intersection({'query-users', 'query-groups'}) or
+                   {'query-users', 'query-groups'} <= direct_names) and
+                  ('manage-users' not in effective_names or 'manage-users' in direct_names) and
+                  (not require_manage_users or 'manage-users' in effective_names) and
+                  'view-users' in effective_names and effective_names == expected and
+                  direct_names <= effective_names, 'SERVICE_ACCOUNT_CLIENT_SCOPE')
+    return control_id
+
+
+def verified_manage_users_role(get, management_id):
+    guard.require(valid_uuid(management_id), 'MANAGEMENT_CLIENT')
+    role_path = '/clients/'+management_id+'/roles/manage-users'
+    role = get(role_path)
+    guard.require(role.get('name') == 'manage-users' and role.get('clientRole') is True and
+                  role.get('composite') is False and valid_uuid(role.get('id')),
+                  'MANAGE_USERS_ROLE_IDENTITY')
+    guard.require(get(role_path+'/composites') == [], 'MANAGE_USERS_ROLE_COMPOSITE')
+    return role
+
+
+def grant_user_provisioning_role(get, post, account, management_id, role):
+    guard.require(valid_uuid(account) and valid_uuid(management_id), 'SERVICE_ACCOUNT_ID_INVALID')
+    mapping_path = '/users/'+account+'/role-mappings/clients/'+management_id
+    direct_names = {item['name'] for item in get(mapping_path)}
+    if 'manage-users' in direct_names:
+        return False
+    guard.require(direct_names <= {'view-users', 'query-users', 'query-groups'},
+                  'SERVICE_ACCOUNT_MANAGEMENT_ROLE')
+    print('MANAGE_USERS_GRANT_ATTEMPT', flush=True)
+    guard.require(post(mapping_path, [role]) == 204, 'MANAGE_USERS_GRANT_UNCONFIRMED')
+    return True
+
+
+def grant_user_provisioning_scope(get, post, control_id, management_id, role):
+    mapping_path = '/clients/'+control_id+'/scope-mappings/clients/'+management_id
+    direct_names = {item['name'] for item in get(mapping_path)}
+    if 'manage-users' in direct_names:
+        return False
+    guard.require(direct_names == {'view-users', 'query-users', 'query-groups'},
+                  'SERVICE_ACCOUNT_CLIENT_SCOPE')
+    print('MANAGE_USERS_SCOPE_ATTEMPT', flush=True)
+    guard.require(post(mapping_path, [role]) == 204, 'MANAGE_USERS_SCOPE_UNCONFIRMED')
+    return True
+
+
+def grant_user_provisioning():
+    files, credentials = check()
+    realm = json.loads(files['keycloak/realm.json'])
+    status, discovery = request('/realms/'+guard.REALM+'/.well-known/openid-configuration')
+    guard.require(status == 200 and verify_discovery(discovery), 'DISCOVERY_FAILED')
+    token = admin_token(credentials)
+
+    def get(suffix):
+        status, data = request(BASE+suffix, token=token)
+        guard.require(status == 200, 'IAM_READ_FAILED_'+str(status))
+        return data
+
+    settings = get('')
+    guard.require(settings.get('realm') == guard.REALM, 'REALM_CHANGED')
+    verified = verify_identities(realm, get)
+    guard.require(verified.get('id') == settings.get('id'), 'REALM_CHANGED')
+    account = service_account_id()
+    management_id = check_grants(get, account, settings, require_client_scope=False)
+    control_id = check_client_scope_grants(get, management_id, require_manage_users=False)
+    role = verified_manage_users_role(get, management_id)
+
+    def post(suffix, roles):
+        return request(BASE+suffix, body=json.dumps(roles).encode(), token=token)[0]
+
+    grant_user_provisioning_role(get, post, account, management_id, role)
+    grant_user_provisioning_scope(get, post, control_id, management_id, role)
+    check_grants(get, account, settings)
+    print('MANAGE_USERS_GRANT_PASS')
 
 
 def provider_state(get, expected, parent):
@@ -321,9 +421,13 @@ if __name__ == '__main__':
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--stage-disabled-provider', action='store_true')
     group.add_argument('--stage-missing-mappers', action='store_true')
+    group.add_argument('--grant-user-provisioning', action='store_true')
     args = parser.parse_args()
     try:
-        run(args.stage_disabled_provider, args.stage_missing_mappers)
+        if args.grant_user_provisioning:
+            grant_user_provisioning()
+        else:
+            run(args.stage_disabled_provider, args.stage_missing_mappers)
     except Exception as error:
         print('BLOCKED', str(error) if isinstance(error, guard.Stop) else type(error).__name__)
         raise SystemExit(1)

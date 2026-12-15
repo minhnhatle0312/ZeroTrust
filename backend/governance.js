@@ -163,9 +163,11 @@ function registerGovernance(app,c){
   app.post('/api/security/governance/workflows/:id/decision',admin,async(req,res)=>{
     fields(req.body,['decision','note','version']);if(!['approve','reject'].includes(req.body.decision)||!text(req.body.note,10,500)||!Number.isInteger(req.body.version))reject(400,'INVALID_DECISION','Cần quyết định, phiên bản và lý do.');
     const before=flow(req.params.id);
+    if(before.creator_id===req.staff.id)reject(403,'SELF_APPROVAL','Người tạo quy trình không được tự phê duyệt; cần quản trị viên độc lập.');
     if(before.target_id){protect(req,target(before.target_id));await identity.managementTarget(before.target_id);}
     mutate(req,res,'LIFECYCLE_DECISION',()=>{
       const w=flow(req.params.id);if(w.version!==req.body.version||w.attempts!==0||w.approval==='rejected'||w.state==='synced')reject(409,'WORKFLOW_CHANGED','Quy trình đã đổi hoặc đã bắt đầu; không được hủy biện pháp chặn bằng phê duyệt lại.');
+      if(w.creator_id===req.staff.id)reject(403,'SELF_APPROVAL','Không được tự phê duyệt quy trình.');
       if(w.target_id)protect(req,target(w.target_id));
       store.run('UPDATE lifecycle_workflows SET approval=?,reviewer_id=?,review_note=?,version=version+1,updated_at=? WHERE id=?',req.body.decision==='approve'?'approved':'rejected',req.staff.id,req.body.note.trim(),stamp(),w.id);
       record(w,req.staff.id,req.body.decision==='approve'?'APPROVED':'REJECTED',req.body.note.trim());return {message:'Đã ghi quyết định.',workflow:view(flow(w.id))};
@@ -223,6 +225,11 @@ function registerGovernance(app,c){
         if(w.kind==='leave')store.run("UPDATE staff SET disabled=1,governance_state='left',revoked_before=MAX(revoked_before,?),security_updated_at=? WHERE id=?",Math.floor(now().getTime()/1000),stamp(),u.id);
         else store.run("UPDATE staff SET name=?,email=?,team=?,role=?,disabled=0,governance_state='active',mfa_required=CASE WHEN ?='join' THEN 1 ELSE mfa_required END,revoked_before=MAX(revoked_before,?),security_updated_at=? WHERE id=?",desired.name,desired.email,desired.team,desired.role,w.kind,Math.floor(now().getTime()/1000),stamp(),u.id);
         revokeGrants(u.id,'Vòng đời danh tính thay đổi; cần yêu cầu quyền lại theo phòng ban mới.');
+        if(w.kind==='leave'&&store.one("SELECT 1 FROM sqlite_schema WHERE name='devices'")){
+          const registry=require('./devices').createDeviceRegistry(store);
+          for(const device of registry.list(u.id).filter(d=>d.status!=='revoked'))registry.revoke(u.id,device.id,{version:device.version});
+          if(require('./device-policy').installed(store.db))store.run('DELETE FROM attendance_primary_devices WHERE owner=?',u.id);
+        }
         store.run("UPDATE lifecycle_workflows SET state='synced',step='complete',message=?,version=version+1,updated_at=? WHERE id=?",w.kind==='join'?'Đã cấp hồ sơ; lần đăng nhập đầu phải hoàn tất mật khẩu/MFA theo nguồn.':'Đã đối chiếu nguồn, Keycloak, quyền và phiên.',stamp(),id);
         record(w,actor,'SYNCED','Đã xác nhận trạng thái đích; quyền bổ sung cũ được thu hồi.');
         notify(u.id,w.kind==='leave'?'Quyền truy cập đã kết thúc':'Vòng đời tài khoản đã cập nhật',w.note,'access');
@@ -241,6 +248,7 @@ function registerGovernance(app,c){
   app.post('/api/security/governance/workflows/:id/execute',admin,async(req,res)=>{
     fields(req.body,['version','note','password']);if(!Number.isInteger(req.body.version)||!text(req.body.note,10,500))reject(400,'INVALID_EXECUTION','Cần phiên bản và lý do đối chiếu 10–500 ký tự.');
     const w=flow(req.params.id);if(w.version!==req.body.version||w.approval!=='approved'||!['pending','partial','failed'].includes(w.state))reject(409,'WORKFLOW_CHANGED','Quy trình chưa được duyệt, đã đổi hoặc đang chạy.');
+    if(!w.reviewer_id||w.reviewer_id===w.creator_id)reject(409,'INDEPENDENT_APPROVAL_REQUIRED','Quy trình cần phê duyệt độc lập trước khi thực thi.');
     if(w.source==='local'&&w.kind==='join'&&w.attempts===0&&!passwordValid(req.body.password))reject(400,'INVALID_PASSWORD','Lần tạo đầu cần mật khẩu tạm thời 12–128 ký tự gồm chữ hoa, chữ thường và số.');
     if(w.source==='local'&&w.kind==='join'&&!w.target_id&&req.body.password!==undefined&&!passwordValid(req.body.password))reject(400,'INVALID_PASSWORD','Mật khẩu tạm thời 12–128 ký tự gồm chữ hoa, chữ thường và số.');
     if(req.body.password!==undefined&&(w.source!=='local'||w.kind!=='join'))reject(400,'FIELD_NOT_ALLOWED','Chỉ nhận mật khẩu ở Join local; không ghi mật khẩu LDAP vào trình duyệt.');
@@ -292,6 +300,8 @@ function registerGovernance(app,c){
   app.post('/api/security/governance/review-items/:id',security,(req,res)=>{
     fields(req.body,['recommendation','note']);if(!['keep','revoke','investigate'].includes(req.body.recommendation)||!text(req.body.note,10,500))reject(400,'INVALID_REVIEW','Chọn khuyến nghị và ghi lý do 10–500 ký tự.');
     mutate(req,res,'ACCESS_REVIEW_RECORDED',()=>{const item=store.one('SELECT * FROM access_review_items WHERE id=?',req.params.id);if(!item)reject(404,'NOT_FOUND','Không tìm thấy mục rà soát.');
+      if(item.user_id===req.staff.id)reject(403,'SELF_APPROVAL','Cần người khác rà soát quyền của bạn.');
+      if(require('./governance-control').installed(store))store.run("UPDATE governance_tasks SET state='investigating',version=version+1,updated_at=? WHERE kind='review' AND reference_id=? AND state='closed'",stamp(),item.review_id);
       store.run('UPDATE access_review_items SET recommendation=?,reviewer_id=?,note=?,reviewed_at=? WHERE id=?',req.body.recommendation,req.staff.id,req.body.note.trim(),stamp(),item.id);return {message:'Đã lưu khuyến nghị. Thu hồi thực tế cần admin/quản lý có quyền thực hiện.'};});
   });
   app.get('/api/security/governance/matrix',security,(req,res)=>{

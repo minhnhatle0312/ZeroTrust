@@ -79,9 +79,11 @@ test('fresh fixture provisions six artifact-matching disabled accounts and full 
   require('./copy-dev-startup').validateExisting(f.store.db, f.manifest);
   assert.equal(require('./devices').schemaVersion(f.store.db), 2);
   assert.equal(require('./device-enrollment-schema').installed(f.store.db), true);
+  assert.equal(require('./attendance-sessions').installed(f.store.db), true);
+  assert.equal(require('./attendance-qr').installed(f.store.db), true);
   for (const table of ['employee_profiles', 'employee_avatars', 'devices', 'device_enrollments',
     'device_challenges', 'device_credentials', 'audit_meta', 'audit_outbox', 'audit_delivery',
-    'collector_state', 'collector_gaps', 'directory_sync_jobs']) {
+    'attendance_sessions', 'attendance_qr_challenges', 'collector_state', 'collector_gaps', 'directory_sync_jobs']) {
     assert.ok(f.store.one("SELECT name FROM sqlite_schema WHERE type='table' AND name=?", table), table);
   }
   for (const name of ['keycloak', 'keycloak-admin']) {
@@ -235,6 +237,40 @@ test('a valid JWT with admin role cannot access API as a disabled local account'
   assert.equal(response.status, 403);
   assert.equal((await response.json()).code, 'ACCOUNT_DISABLED');
   assert.equal(accountChecks, 0);
+});
+
+test('Copy-Dev attendance requires a one-use QR and issues only the next in/out action', async t => {
+  const f = fixture(); t.after(() => f.store.db.close()); await initializeCopyStore(f);
+  const employee = f.staff.find(user => user.role === 'employee');
+  f.store.run('UPDATE staff SET disabled=0,mfa_required=0 WHERE id=?', employee.id);
+  const issuer = EXPECTED_ISSUER;
+  const app = require('./app').createApp({
+    store: f.store, issuer, origin: 'http://localhost:15175',
+    attendanceQrPolicy: { profile: 'copy-dev', issuer, deploymentId: f.manifest.deploymentId, multiPunch: true },
+    verify: async () => ({ sub: employee.id, preferred_username: employee.username,
+      realm_access: { roles: ['employee'] }, iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 60, iss: issuer, aud: 'employee-api',
+      azp: 'employee-portal', sid: 'synthetic-attendance-session' }),
+    identity: {},
+  });
+  const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const call = (path, body = {}) => fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+    method: 'POST', headers: { Authorization: 'Bearer synthetic-test-token', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const direct = await call('/api/attendance/check-in');
+  assert.equal(direct.status, 403);
+  assert.equal((await direct.json()).code, 'QR_REQUIRED');
+  const wrongSequence = await call('/api/attendance/qr', { action: 'check-out' });
+  assert.equal(wrongSequence.status, 409);
+  assert.equal((await wrongSequence.json()).code, 'INVALID_ATTENDANCE_SEQUENCE');
+  const issued = await call('/api/attendance/qr', { action: 'check-in' });
+  assert.equal(issued.status, 201);
+  const qr = await issued.json();
+  assert.equal(qr.action, 'check-in');
+  assert.equal(qr.expiresAt - Date.now() <= 60_000, true);
+  assert.equal(typeof qr.token, 'string');
 });
 
 test('schema installer failure rolls back marker and all staff inserts', async t => {

@@ -1,0 +1,17 @@
+[
+  {
+    "file": "tests/security-live-browser.cjs",
+    "result": "PASS",
+    "scope": "Cảnh báo đỏ, điều khoản, đồng ý, sự kiện lặp, offline, auditor/employee, mobile; synthetic."
+  },
+  {
+    "file": "tests/camera-browser.cjs",
+    "result": "PASS",
+    "scope": "Quyền camera chủ động, stream trả muộn, từ chối, pagehide/unmount, không GPS; simulated media."
+  },
+  {
+    "file": "tests/control-center-browser.cjs",
+    "result": "PASS",
+    "scope": "API synthetic; 4 viewport, không tràn ngang, form render."
+  }
+]

@@ -7,6 +7,21 @@ const {createCentralAudit}=require('./central-audit');
 const {keycloakAdmin}=require('./keycloak-admin');
 const {batch,link,ISSUER}=require('../tests/fixtures/identity-binding-fixture.cjs');
 const NOW=new Date('2026-11-18T00:00:00Z');
+test('disabled IAM account cannot be presented as active LDAP source',async()=>{
+ const f=fixture(0);try{approve(f);f.users[0].enabled=false;
+  const result=await run(f);assert.equal(result.job.blocked,1);
+  assert.equal(f.store.one("SELECT directory_status FROM staff WHERE id='verified-local-0'").directory_status,'disabled');
+ }finally{f.store.db.close();}
+});
+test('LDAP outage generates high alert with source evidence and keeps existing staff',async()=>{
+ const f=fixture(0);try{approve(f);const before=f.store.all('SELECT * FROM staff');
+  f.identity.syncDirectory=async()=>{throw Error('synthetic outage');};
+  const result=await run(f);assert.equal(result.job.state,'failed');
+  const alert=f.store.one("SELECT * FROM alerts WHERE kind='Đồng bộ LDAP thất bại'");assert.equal(alert.severity,'high');
+  assert.ok(f.store.one('SELECT * FROM alert_evidence WHERE alert_id=?',alert.id));
+  assert.deepEqual(f.store.all('SELECT * FROM staff'),before);
+ }finally{f.store.db.close();}
+});
 
 function fixture(collisions=4) {
   const store=openStore(':memory:');

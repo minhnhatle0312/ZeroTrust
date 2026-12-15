@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const approvedRoot = path.resolve('D:/ZeroTrust - Copy');
+const approvedRoot = path.resolve('D:/IAM-ZeroTrust');
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 function contained(relative) {

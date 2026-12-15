@@ -1,4 +1,12 @@
 /* Phase 5A, Security only. Workspace and the shared authentication UI retain their styling. */
+.security-overview-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.security-overview-grid>*,.security-alert-list{min-width:0}
+.security-alert-list{display:grid;padding:0 20px 20px;gap:10px}
+.security-alert-list>button{display:grid;grid-template-columns:44px minmax(0,1fr) auto 18px;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border:1px solid var(--line,#dce5e9);border-radius:14px;background:var(--paper,#fff);color:var(--ink);font:inherit;cursor:pointer}
+.security-alert-list>button:hover{background:var(--canvas,#f3f6f8);border-color:var(--brand)}
+.security-alert-list>button>span:nth-child(2){display:grid;gap:6px;min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.security-alert-list small{display:block;font-size:12px}
+@media(max-width:640px){.security-alert-list{padding:0 12px 12px}.security-alert-list>button{grid-template-columns:32px minmax(0,1fr);gap:10px;padding:14px}.security-alert-list>button>.ui-badge{grid-column:2;justify-self:start}.security-alert-list>button>svg:last-child{display:none}.security-overview-grid{gap:16px}}
 .app-security{--ink:#172f38;--muted:#526773;--line:#dce5e9;--brand:#087969;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:#f3f6f8;color:var(--ink);font-size:14px}
 .app-security :is(button,a,input,textarea,select,summary):focus-visible{outline:3px solid #008676;outline-offset:3px;scroll-margin-block:100px}
 .app-security :is(button,input,select){min-height:42px}.app-security button:disabled{opacity:.55;cursor:default}

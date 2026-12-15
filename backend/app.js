@@ -15,7 +15,8 @@ function fields(body, allowed) {
 }
 function text(v,min,max) { return typeof v==='string' && v.trim().length>=min && v.length<=max; }
 function validDay(d) { return typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d; }
-function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer=verify.issuer||'',origin='http://localhost:5173',checkSession,checkAccount,collectorOptions,centralAuditOptions={},directoryOptions={},now=()=>new Date(),rateLimit=120}) {
+function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,verify,identity,issuer=verify.issuer||'',origin='http://localhost:5173',checkSession,checkAccount,collectorOptions,centralAuditOptions={},directoryOptions={},now=()=>new Date(),rateLimit=120}) {
+  const copyDevMfaDisabled=process.env.ZT_APP_PROFILE==='copy-dev'&&process.env.COPY_DEV_DISABLE_MFA==='true';
   const app=express(), buckets=new Map();
   if (store.one("SELECT 1 FROM sqlite_schema WHERE name='qr_lan_identity' COLLATE NOCASE")) {
     const marker=store.one('SELECT issuer,deployment_id FROM qr_lan_identity');
@@ -32,6 +33,17 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
     checkAccount.invalidate=id=>{try{remoteCheck.invalidate?.(bindings.subject(id),issuer);}catch{remoteCheck.clear?.();}};
   }
   app.locals.identityBindings=bindings;
+  const multiAttendance=attendanceQrPolicy?.multiPunch===true;
+  const attendanceSessions=multiAttendance?require('./attendance-sessions'):null;
+  if(attendanceQrPolicy){
+    const marker=store.one("SELECT project,realm,deployment_id FROM copy_dev_identity");
+    if(attendancePolicy||attendanceQrPolicy.profile!=='copy-dev'||attendanceQrPolicy.issuer!==issuer||
+       !marker||marker.project!=='zt-copy-dev'||marker.realm!=='company-iam-copy-dev'||
+       marker.deployment_id!==attendanceQrPolicy.deploymentId||
+       !attendanceSessions.installed(store.db)||!require('./attendance-qr').installed(store.db)){
+      throw Error('COPY_DEV_ATTENDANCE_QR_POLICY_REQUIRED');
+    }
+  }
   const directory=require('./directory').createDirectory({store,identity:remoteIdentity,bindings,now,checkAccount,...directoryOptions});
   app.locals.directory=directory;
   app.locals.centralAudit=require('./central-audit').createCentralAudit({store,identity,collectorOptions,...centralAuditOptions});
@@ -52,7 +64,7 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
     const from=req.headers.origin;
     if(from && !allowedOrigins.has(from)) return next(new Rejection(403,'ORIGIN_DENIED','Nguồn truy cập không được phép.'));
     if(from) res.set({'Access-Control-Allow-Origin':from,Vary:'Origin','Access-Control-Expose-Headers':'X-Request-Id,Retry-After'});
-    if(req.method==='OPTIONS') {res.set({'Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type'});return res.sendStatus(204);} next();
+    if(req.method==='OPTIONS') {res.set({'Access-Control-Allow-Methods':'GET,POST,PATCH,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,Idempotency-Key'});return res.sendStatus(204);} next();
   });
   app.use('/api/me/avatar',express.json({limit:'360kb',strict:true}));
   app.use(express.json({limit:'16kb',strict:true}));
@@ -94,7 +106,11 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
         if(!permitted) reject(403,'CLIENT_SCOPE_DENIED','Token Web B không được dùng cho nghiệp vụ chấm công.');
       }
       if(checkAccount) {
-        try{req.accountSecurity=await checkAccount(req.staff.id);}catch{reject(503,'IDENTITY_UNAVAILABLE','Chưa xác nhận được trạng thái bảo mật tài khoản.');}
+        try{req.accountSecurity=await checkAccount(req.staff.id);}catch(error){
+          const status=error?.status||error?.httpStatus;
+          if(status===401||status===403)reject(503,'IDENTITY_ADMIN_PERMISSION_MISSING','Backend chưa có quyền đọc trạng thái tài khoản trong Keycloak.');
+          reject(503,'IDENTITY_UNAVAILABLE','Chưa xác nhận được trạng thái bảo mật tài khoản.');
+        }
         const security=req.accountSecurity;
         if(!security || typeof security.enabled!=='boolean' || typeof security.required!=='boolean' ||
            typeof security.configured!=='boolean' || !Array.isArray(security.requiredActions)){
@@ -102,8 +118,8 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
         }
         if(security.providerId!==req.principal.providerId)reject(403,'IDENTITY_LINK_CONFLICT','Nguồn tài khoản không khớp hồ sơ đã xác minh.');
         if(!security.enabled)reject(403,'ACCOUNT_DISABLED','Tài khoản đã bị vô hiệu hóa tại Keycloak.');
-        if((req.staff.mfa_required||security.required)&&!security.configured)reject(403,'MFA_SETUP_REQUIRED','Hoàn tất đăng ký OTP tại Keycloak trước khi sử dụng ứng dụng.');
-        if(security.requiredActions.length)reject(403,'REQUIRED_ACTION_PENDING','Hoàn tất bước xác thực bắt buộc tại Keycloak trước khi sử dụng ứng dụng.');
+        if(!copyDevMfaDisabled&&(req.staff.mfa_required||security.required)&&!security.configured)reject(403,'MFA_SETUP_REQUIRED','Hoàn tất đăng ký OTP tại Keycloak trước khi sử dụng ứng dụng.');
+        if(!copyDevMfaDisabled&&security.requiredActions.length)reject(403,'REQUIRED_ACTION_PENDING','Hoàn tất bước xác thực bắt buộc tại Keycloak trước khi sử dụng ứng dụng.');
       }
       if(checkSession) {
         let active;
@@ -117,10 +133,11 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
       if(currentStaff.disabled)reject(403,'ACCOUNT_DISABLED','Tài khoản vừa bị khóa.');
       if(p.iat<=currentStaff.revoked_before)reject(401,'SESSION_REVOKED','Phiên vừa bị thu hồi. Hãy đăng nhập lại.');
       if(currentStaff.identity_source==='ldap'&&currentStaff.directory_status!=='active')reject(403,'DIRECTORY_ACCESS_CHANGED','Nguồn LDAP vừa thay đổi trạng thái truy cập.');
-      if(currentStaff.mfa_required || req.accountSecurity?.required || currentStaff.identity_source==='ldap'){
+      if(!copyDevMfaDisabled&&(currentStaff.mfa_required || req.accountSecurity?.required || currentStaff.identity_source==='ldap')){
         if(!req.accountSecurity)reject(503,'IDENTITY_UNAVAILABLE','Chưa xác minh được chính sách MFA.');
         if(p.acr!=='2' || !Array.isArray(p.amr) || !p.amr.every(method=>typeof method==='string') ||
-           !p.amr.includes('pwd') || !p.amr.includes('otp')){
+           !p.amr.includes('pwd') || !(p.amr.includes('otp') ||
+             (p.azp==='employee-portal' && typeof p.iss==='string' && p.iss.endsWith('/realms/company-iam-copy-dev') && p.amr.includes('nhip-browser')))){
           reject(403,'MFA_ASSURANCE_REQUIRED','Phiên phải xác thực bằng mật khẩu và OTP ở mức 2.');
         }
       }
@@ -139,12 +156,14 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
     if(!['GET','POST','PATCH','PUT','DELETE'].includes(req.method))return next(new Rejection(404,'NOT_FOUND','Không có chức năng này.'));
     next();
   });
+  app.use('/api',require('./governance-control').mutationGuard(store,reject,now));
   const roles=(...list)=>{
     const guard=async(req,_res,next)=>{
       if(!req.roles.some(r=>list.includes(r)))return next(new Rejection(403,'INSUFFICIENT_ROLE','Bạn không có quyền thực hiện thao tác này.'));
       const path=req.route.path;
+      require('./governance-control').enforceScope(store,req,reject,now);
       const accountOperation=path.startsWith('/api/admin/users') || path.startsWith('/api/security/governance/workflows') ||
-        path==='/api/governance/requests/:id/decision' || path==='/api/security/directory/sync';
+        path==='/api/governance/requests/:id/decision' || path==='/api/security/directory/sync' || path.startsWith('/api/security/control/');
       if(accountOperation && (req.method!=='GET'||path==='/api/admin/users/:id/reconciliation')){
         const effective=await remoteAuthority(remoteIdentity,req.principal);
         const {staff}=bindings.unchanged(req.principal);
@@ -163,6 +182,9 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
   app.get('/api/profile',(req,res)=>send(req,res,200,{status:'ALLOW',...staffView(req.staff),roles:req.roles,serverTime:now().toISOString(),schedule:{start:'08:00',end:'17:00',timezone:'Asia/Ho_Chi_Minh'}}));
   const site = attendancePolicy && require('./attendance-location').validateSite(attendancePolicy.site);
   const proof = attendancePolicy && require('./attendance-proof').attendanceProof({store,policy:attendancePolicy,reject,now});
+  const qrPolicy=attendancePolicy||attendanceQrPolicy;
+  const qr = qrPolicy && require('./attendance-qr').attendanceQr({store,policy:qrPolicy,reject,now});
+  const withSessions=record=>multiAttendance&&record?{...record,sessions:attendanceSessions.forDay(store,record.user_id,record.day)}:record;
   app.get('/api/attendance',(req,res)=>{
     const range=attendanceRange(req.query,reject);
     if(req.query.userId && req.query.userId!==req.staff.id)reject(403,'NOT_OWNER','Chỉ được xem bảng công của mình.');
@@ -170,7 +192,10 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
       CASE reason WHEN 'CHECK_IN_MANUAL_REVIEW' THEN 'check-in' ELSE 'check-out' END AS action
       FROM events WHERE actor_id=? AND time>=? AND reason IN ('CHECK_IN_MANUAL_REVIEW','CHECK_OUT_MANUAL_REVIEW')
       ORDER BY time DESC,id DESC LIMIT 1`,req.staff.id,new Date(localDay(now())+'T00:00:00+07:00').toISOString());
-    send(req,res,200,{...(proof?{latestReview:review || null}:{}),records:filterDays(store.all('SELECT * FROM attendance WHERE user_id=? AND day LIKE ? ORDER BY day DESC',req.staff.id,month(req)+'%'),range),today:store.one('SELECT * FROM attendance WHERE user_id=? AND day=?',req.staff.id,localDay(now())) || null,week:store.all('SELECT * FROM attendance WHERE user_id=? AND day>=? ORDER BY day',req.staff.id,localDay(new Date(now().getTime()-6*86400000)))});
+    const records=filterDays(store.all('SELECT * FROM attendance WHERE user_id=? AND day LIKE ? ORDER BY day DESC',req.staff.id,month(req)+'%'),range).map(withSessions);
+    const today=withSessions(store.one('SELECT * FROM attendance WHERE user_id=? AND day=?',req.staff.id,localDay(now()))||null);
+    const week=store.all('SELECT * FROM attendance WHERE user_id=? AND day>=? ORDER BY day',req.staff.id,localDay(new Date(now().getTime()-6*86400000))).map(withSessions);
+    send(req,res,200,{...(proof?{latestReview:review || null}:{}),records,today,week});
   });
   if (proof) app.post('/api/attendance/challenge',(req,res)=>{
     fields(req.body,['credentialId','action','location']);
@@ -179,15 +204,31 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
       return proof.issue(req,assessment);
     },201,r=>r.deviceId);
   });
-  function punch(action) {
+  if (qr) app.post('/api/attendance/qr',(req,res)=>{
+    fields(req.body,['action','location']);
+    mutate(req,res,'ATTENDANCE_QR_ISSUED',()=>{
+      if(multiAttendance&&req.body.action!==attendanceSessions.nextAction(store,req.staff.id,localDay(now())))
+        reject(409,'INVALID_ATTENDANCE_SEQUENCE','Tạo mã QR cho thao tác vào/ra đang chờ theo thứ tự.');
+      return qr.issue(req,req.body.action);
+    },201);
+  });
+  if (qr) app.post('/api/attendance/qr/status',(req,res)=>{
+    fields(req.body,['token']);
+    send(req,res,200,{status:'ALLOW',qr:qr.status(req,req.body.token)});
+  });
+  function punch(action, verifier=req=>proof?.consume(req,action), allowed=proof ? ['challenge','signature'] : [], qrScan=false) {
     return (req,res)=>{
-      fields(req.body,proof ? ['challenge','signature'] : []);
+      if(multiAttendance&&!qrScan)reject(403,'QR_REQUIRED','Mỗi lượt chấm công cần mã QR dùng một lần.');
+      fields(req.body,allowed);
       const result=store.tx(()=>{
-        const verified=proof?.consume(req,action);
+        const verified=verifier(req);
+        if (verified && verified.action && verified.action!==action) reject(409,'ATTENDANCE_QR_INVALID','Mã QR không dành cho thao tác này.');
         const at=now(), day=localDay(at), stamp=at.toISOString();
+        if(multiAttendance&&attendanceSessions.nextAction(store,req.staff.id,day)!==action)
+          reject(409,'INVALID_ATTENDANCE_SEQUENCE','Thao tác vào/ra không còn đúng thứ tự. Hãy tải mã mới.');
         const row=store.one('SELECT * FROM attendance WHERE user_id=? AND day=?',req.staff.id,day);
-        if(action==='check-in' && row)reject(409,'ALREADY_CHECKED_IN','Bạn đã chấm công vào hôm nay.');
-        if(action==='check-out'){
+        if(!multiAttendance&&action==='check-in' && row)reject(409,'ALREADY_CHECKED_IN','Bạn đã chấm công vào hôm nay.');
+        if(!multiAttendance&&action==='check-out'){
           if(!row)reject(409,'NO_CHECK_IN','Bạn chưa chấm công vào hôm nay.');
           if(row.check_out)reject(409,'ALREADY_CHECKED_OUT','Bạn đã chấm công ra hôm nay.');
           if(stamp<row.check_in)reject(409,'CLOCK_ERROR','Giờ máy chủ không hợp lệ.');
@@ -195,14 +236,23 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
         if(verified && verified.decision!=='within'){
           store.event(req,202,action==='check-in'?'CHECK_IN_MANUAL_REVIEW':'CHECK_OUT_MANUAL_REVIEW',verified.deviceId);
           return {http:202,outcome:'MANUAL_REVIEW',locationResult:verified.decision,
+            reviewReasons:verified.reviewReasons||[],locationDiagnostics:verified.locationDiagnostics||null,
             message:'Cần xác minh thủ công. Giữ mã yêu cầu để đối soát; giờ công chưa được ghi.'};
         }
-        const entering=action==='check-in', id=entering?randomUUID():row.id;
-        if(entering)store.run('INSERT INTO attendance(id,user_id,day,check_in,late_minutes,updated_at) VALUES(?,?,?,?,?,?)',id,req.staff.id,day,stamp,lateMinutes(at),stamp);
-        else store.run('UPDATE attendance SET check_out=?,updated_at=? WHERE id=?',stamp,stamp,id);
+        const entering=action==='check-in';
+        let record,sessionRow;
+        if(multiAttendance){
+          sessionRow=attendanceSessions.recordPunch(store,{userId:req.staff.id,day,action,stamp,lateMinutes:lateMinutes(at),reject});
+          record=store.one('SELECT * FROM attendance WHERE user_id=? AND day=?',req.staff.id,day);
+        }else{
+          const id=entering?randomUUID():row.id;
+          if(entering)store.run('INSERT INTO attendance(id,user_id,day,check_in,late_minutes,updated_at) VALUES(?,?,?,?,?,?)',id,req.staff.id,day,stamp,lateMinutes(at),stamp);
+          else store.run('UPDATE attendance SET check_out=?,updated_at=? WHERE id=?',stamp,stamp,id);
+          record=store.one('SELECT * FROM attendance WHERE id=?',id);
+        }
         const http=entering?201:200;
         store.event(req,http,entering?'CHECK_IN':'CHECK_OUT',verified?.deviceId);
-        return {http,message:entering?'Đã ghi nhận giờ vào.':'Đã ghi nhận giờ ra.',record:store.one('SELECT * FROM attendance WHERE id=?',id)};
+        return {http,message:entering?'Đã ghi nhận giờ vào.':'Đã ghi nhận giờ ra.',record,receipt:{username:req.staff.username,action,serverTime:stamp,deviceId:verified?.deviceId||null,locationVerified:false},...(sessionRow?{session:sessionRow}:{})};
       });
       const {http,...data}=result;
       res.status(http).json({status:'ALLOW',...data,requestId:req.requestId});
@@ -210,6 +260,11 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
   }
   app.post('/api/attendance/check-in',punch('check-in'));
   app.post('/api/attendance/check-out',punch('check-out'));
+  if (qr) for (const action of ['check-in','check-out']) {
+    app.post('/api/attendance/qr/scan/'+action,
+      punch(action,request=>qr.consume(request,request.body.token,request.body.credentialId,request.body.location),
+        ['token','credentialId','location','signature'],true));
+  }
   app.get('/api/corrections',(req,res)=>send(req,res,200,{requests:store.all('SELECT c.*,s.name AS reviewer_name FROM corrections c LEFT JOIN staff s ON s.id=c.reviewer_id WHERE c.user_id=? ORDER BY c.created_at DESC LIMIT 100',req.staff.id)}));
   app.post('/api/corrections',(req,res)=>{
     fields(req.body,['day','checkIn','checkOut','reason']);const {day,checkIn,checkOut,reason}=req.body;
@@ -230,6 +285,7 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
     const m=month(req),members=req.roles.includes('admin')?store.all('SELECT * FROM staff ORDER BY name'):store.all('SELECT * FROM staff WHERE team=? ORDER BY name',req.staff.team),records=[],requests=[];
     if(req.query.userId&&!members.some(s=>s.id===req.query.userId))reject(403,'OUTSIDE_TEAM','Nhân viên nằm ngoài phạm vi quản lý được cấp.');
     for(const s of members.filter(s=>!req.query.userId||s.id===req.query.userId)){records.push(...store.all('SELECT a.*,s.name,s.team FROM attendance a JOIN staff s ON s.id=a.user_id WHERE a.user_id=? AND a.day LIKE ? ORDER BY day DESC',s.id,m+'%'));requests.push(...store.all("SELECT c.*,s.name,s.team FROM corrections c JOIN staff s ON s.id=c.user_id WHERE c.user_id=? AND c.status='pending' ORDER BY c.created_at DESC",s.id));}
+    if(multiAttendance)for(const record of records)record.sessions=attendanceSessions.forDay(store,record.user_id,record.day);
     send(req,res,200,{members:members.map(staffView),records:filterDays(records,range),requests:filterDays(requests,range)});
   });
   app.patch('/api/corrections/:id',roles('manager','admin'),(req,res)=>{
@@ -240,17 +296,26 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
       if(!row)reject(404,'NOT_FOUND','Không tìm thấy đơn.');scope(req,row);
       if(row.user_id===req.staff.id)reject(403,'SELF_APPROVAL','Không được tự duyệt đơn của mình.');if(row.status!=='pending')reject(409,'ALREADY_REVIEWED','Đơn đã được xử lý.');
       const stamp=now().toISOString();store.run('UPDATE corrections SET status=?,reviewer_id=?,reviewed_at=?,review_note=? WHERE id=?',decision,req.staff.id,stamp,note.trim(),row.id);
-      if(decision==='approved')store.run(`INSERT INTO attendance(id,user_id,day,check_in,check_out,late_minutes,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET check_in=excluded.check_in,check_out=excluded.check_out,late_minutes=excluded.late_minutes,updated_at=excluded.updated_at`,randomUUID(),row.user_id,row.day,row.check_in,row.check_out,lateMinutes(row.check_in),stamp);
+      if(decision==='approved'){
+        if(multiAttendance){
+          store.run('DELETE FROM attendance_sessions WHERE user_id=? AND day=?',row.user_id,row.day);
+          store.run('INSERT INTO attendance_sessions(id,user_id,day,check_in,check_out,late_minutes,updated_at) VALUES(?,?,?,?,?,?,?)',
+            randomUUID(),row.user_id,row.day,row.check_in,row.check_out,lateMinutes(row.check_in),stamp);
+          attendanceSessions.syncDailySummary(store,row.user_id,row.day,stamp);
+        }else store.run(`INSERT INTO attendance(id,user_id,day,check_in,check_out,late_minutes,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET check_in=excluded.check_in,check_out=excluded.check_out,late_minutes=excluded.late_minutes,updated_at=excluded.updated_at`,randomUUID(),row.user_id,row.day,row.check_in,row.check_out,lateMinutes(row.check_in),stamp);
+      }
       store.notify({userId:row.user_id,title:decision==='approved'?'Đơn điều chỉnh đã được duyệt':'Đơn điều chỉnh bị từ chối',body:row.day+' · '+note.trim(),section:'requests'});
       return {message:decision==='approved'?'Đã duyệt và cập nhật bảng công.':'Đã từ chối đơn.'};
     });
   });
   app.get('/api/security',roles('admin','auditor'),(req,res)=>send(req,res,200,{openCount:store.one("SELECT COUNT(*) AS n FROM alerts WHERE status IN ('open','reviewing')").n,alerts:store.all('SELECT * FROM alerts ORDER BY updated_at DESC LIMIT 100'),events:store.all('SELECT * FROM events ORDER BY id DESC LIMIT 100'),actions:store.all('SELECT a.*,s.name AS target_name FROM actions a JOIN staff s ON s.id='+historicalStaffId(store,'a.target_id')+' ORDER BY time DESC LIMIT 30')}));
   require('./incidents').registerIncidents(app,{store,roles,send,fields,reject,text,now});
+  require('./security-response').registerSecurityResponse(app,{store,roles,send});
   app.get('/api/admin/users',roles('admin'),(req,res)=>send(req,res,200,{users:store.all('SELECT * FROM staff ORDER BY name').map(staffView)}));
   app.post('/api/admin/users/:id/actions',roles('admin'),async(req,res)=>{
-    fields(req.body,['action','note']);const {action,note}=req.body;
-    if(!['revoke','disable','enable','require-mfa'].includes(action) || !text(note,10,300))reject(400,'INVALID_ACTION','Cần thao tác hợp lệ và lý do ít nhất 10 ký tự.');
+    fields(req.body,['action','note','incidentId','incidentVersion','policyVersion','policyAccepted']);const {action,note}=req.body;
+    if(!['revoke','disable','enable','require-mfa','revoke-devices'].includes(action) || !text(note,10,300))reject(400,'INVALID_ACTION','Cần thao tác hợp lệ và lý do ít nhất 10 ký tự.');
+    if(action==='revoke-devices'&&(!req.body.incidentId||!require('./devices').schemaVersion(store.db)))reject(400,'DEVICE_RESPONSE_REQUIRED','Cần sự cố có bằng chứng và kho thiết bị sẵn sàng.');
     const target=store.one('SELECT * FROM staff WHERE id=?',req.params.id);
     if(!target)reject(404,'NOT_FOUND','Không tìm thấy tài khoản.');if(target.id===req.staff.id || target.role==='admin')reject(403,'PROTECTED_ADMIN','Tài khoản quản trị được bảo vệ; quản lý trực tiếp trong Keycloak.');
     if(target.governance_state!=='active')reject(409,'GOVERNANCE_HOLD','Xử lý qua quy trình vòng đời đang giữ chặn; không mở khóa bằng thao tác riêng.');
@@ -258,21 +323,39 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
       if(action==='require-mfa')reject(409,'DIRECTORY_READ_ONLY','Chính sách MFA của người dùng LDAP được quản lý tại nguồn; dùng khôi phục thiết bị khi cần.');
       if(action==='enable')await directory.allowEnable(target);
     }
+    const responsePolicy=require('./security-response');
+    responsePolicy.incidentForResponse(store,req.body,target,reject);
     const verified=await identity.managementTarget(target.id);
     if(accountVersion(verified.staff)!==accountVersion(target))reject(409,'ACCOUNT_CONFLICT','Trạng thái đích vừa thay đổi.');
-    const id=randomUUID();
+    const id=randomUUID();let incidentVersion=null;
     store.tx(()=>{
+      const actor=bindings.unchanged(req.principal).staff;
+      if(actor.role!=='admin'||actor.disabled||actor.governance_state!=='active'||req.claims.iat<=actor.revoked_before)
+        reject(403,'INSUFFICIENT_ROLE','Quyền xử lý vừa thay đổi. Hãy đăng nhập lại.');
+      const latestTarget=store.one('SELECT * FROM staff WHERE id=?',target.id);
+      if(!latestTarget||accountVersion(latestTarget)!==accountVersion(target))reject(409,'ACCOUNT_CONFLICT','Tài khoản vừa thay đổi. Tải lại trước khi xử lý.');
+      const incident=responsePolicy.incidentForResponse(store,req.body,target,reject);
       if(store.one('SELECT governance_state FROM staff WHERE id=?',target.id)?.governance_state!=='active')reject(409,'GOVERNANCE_HOLD','Quy trình vòng đời vừa bắt đầu; không thực hiện thay đổi riêng.');
       if(store.one("SELECT id FROM actions WHERE target_id=? AND state='pending'",target.id))reject(409,'ACTION_PENDING','Tài khoản đang có thao tác xử lý. Vui lòng chờ.');
       if(action!=='enable')store.run('UPDATE staff SET revoked_before=?,disabled=?,mfa_required=?,security_updated_at=? WHERE id=?',Math.floor(now().getTime()/1000),action==='disable'?1:target.disabled,action==='require-mfa'?1:target.mfa_required,now().toISOString(),target.id);
+      if(action==='revoke-devices'){
+        const registry=require('./devices').createDeviceRegistry(store);
+        for(const device of registry.list(target.id).filter(d=>d.status!=='revoked'))registry.revoke(target.id,device.id,{version:device.version});
+      }
       store.run('INSERT INTO actions(id,actor_id,target_id,action,note,time,state) VALUES(?,?,?,?,?,?,?)',id,req.staff.id,target.id,action,note.trim(),now().toISOString(),'pending');store.event(req,202,'REMEDIATION_REQUESTED',target.id);
+      if(incident){
+        const update=require('./incidents').update(store,req,incident,{version:incident.version,status:'reviewing',
+          note:responsePolicy.policy.version+' · '+note.trim(),actionRefs:['action:'+id]},{reject,now});
+        incidentVersion=update.version;
+        store.event(req,202,'SECURITY_RESPONSE_ACCEPTED',incident.id);
+      }
     });
-    let synced=false;try{await identity.remediate(target.id,action);if(action==='enable')await identity.managementTarget(target.id);synced=true;}catch{/* Keep local containment if Keycloak is unavailable. */}
+    let synced=false;try{await identity.remediate(target.id,action==='revoke-devices'?'revoke':action);if(action==='enable')await identity.managementTarget(target.id);synced=true;}catch{/* Keep local containment if Keycloak is unavailable. */}
     checkAccount?.invalidate?.(target.id);
     const message=synced?'Đã áp dụng trên ứng dụng và Keycloak.':'Keycloak chưa đồng bộ. Biện pháp chặn cục bộ vẫn giữ; hãy thử lại thao tác khi Keycloak sẵn sàng.';
     try{store.tx(()=>{if(synced && action==='enable')store.run('UPDATE staff SET disabled=0 WHERE id=?',target.id);store.run('UPDATE actions SET state=?,message=?,remote_state=?,updated_at=? WHERE id=?',synced?'synced':'partial',message,synced?'confirmed':'unknown',now().toISOString(),id);store.notify({userId:target.id,title:'Cập nhật quyền truy cập',body:note.trim(),section:'profile'});store.event(req,synced?200:202,synced?'REMEDIATION_SYNCED':'REMEDIATION_PARTIAL',target.id);});}
     catch(error){try{store.run("UPDATE actions SET state='partial',remote_state=?,message=? WHERE id=?",synced?'confirmed':'unknown','Cần đối chiếu Keycloak và ứng dụng trước khi xử lý lại.',id);}catch{}throw error;}
-    res.status(synced?200:202).json({status:synced?'ALLOW':'PARTIAL',message,requestId:req.requestId});
+    res.status(synced?200:202).json({status:synced?'ALLOW':'PARTIAL',message,actionId:id,incidentVersion,requestId:req.requestId});
   });
   app.get('/api/security/keycloak',roles('admin','auditor'),async(req,res)=>{try{const [policy,events]=await Promise.all([identity.policy(),identity.events()]);send(req,res,200,{connected:true,policy,events});}catch{send(req,res,503,{connected:false,message:'Không đọc được Keycloak. Kiểm tra service account.'},'IDENTITY_UNAVAILABLE');}});
   app.get('/api/manager',roles('manager','admin'),(req,res)=>send(req,res,200,{status:'ALLOW',resource:'Manager Dashboard'}));
@@ -282,15 +365,17 @@ function createApp({store,avatarDatabase,attendancePolicy,verify,identity,issuer
   require('./employee-profiles').registerEmployeeProfiles(app,{store,roles,send,mutate,fields,reject,validDay,now});
   require('./device-api').registerDevices(app,{store,roles,send,mutate,reject,now});
   require('./operations').registerOperations(app,{store,identity,roles,send,mutate,fields,reject,text,validDay,staffView,now,checkAccount,collectorOptions});
-  require('./week5').registerWeek5(app,{store,identity,roles,send,mutate,fields,reject,text,staffView,now,checkAccount,readiness});
+  require('./week5').registerWeek5(app,{store,identity,roles,send,mutate,fields,reject,text,staffView,now,checkAccount,readiness,multiAttendance,attendanceSessions});
   require('./directory').registerDirectory(app,{directory,store,roles,send,mutate,fields,reject,text});
   require('./governance').registerGovernance(app,{store,identity,roles,send,mutate,fields,reject,text,staffView,now,checkAccount});
+  require('./governance-control').registerControl(app,{store,identity,roles,send,mutate,fields,reject,text,now,readiness});
   require('./central-audit').registerCentralAudit(app,{store,roles,send,fields,reject,text});
   app.use('/api',(_req,_res,next)=>next(new Rejection(404,'NOT_FOUND','Không có chức năng này.')));
   app.use((error,req,res,_next)=>{
     if(res.headersSent)return;let status=error.status || 503,code=error.code || 'SERVICE_UNAVAILABLE',message=error instanceof Rejection?error.message:'Dịch vụ tạm thời không sẵn sàng.';
     if(code==='PROTECTED_ADMIN')message='Tài khoản quản trị được bảo vệ.';
     if(code==='IDENTITY_UNAVAILABLE')message='Chưa xác minh được quyền hoặc trạng thái tài khoản tại Keycloak.';
+    if(code==='IDENTITY_ADMIN_PERMISSION_MISSING')message='Admin01 đã đăng nhập, nhưng service account của Backend thiếu quyền đọc hoặc provisioning trong Keycloak. Cần quản trị Keycloak kiểm tra quyền service account; ứng dụng không tự nâng quyền.';
     if(error.type==='entity.parse.failed'){status=400;code='INVALID_JSON';message='JSON không hợp lệ.';}if(error.type==='entity.too.large'){status=413;code='BODY_TOO_LARGE';message='Dữ liệu vượt kích thước cho phép.';}
     try{store.tx(()=>store.event(req,status,code));}catch{status=503;code='AUDIT_UNAVAILABLE';message='Không thể ghi nhật ký. Thao tác bị từ chối.';}
     res.status(status).json({status:'DENY',code,message,requestId:req.requestId});

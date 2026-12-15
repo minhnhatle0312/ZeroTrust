@@ -5,6 +5,7 @@ const manifest={project:'zt-copy-dev',realm:'company-iam-copy-dev',deploymentId:
 function fixture(){
  const store=openStore(':memory:');
  require('./employee-profiles').installSchema(store.db);require('./avatars').installSchema(store.db);
+ store.tx(()=>{require('./attendance-sessions').installSchema(store.db);require('./attendance-qr').installSchema(store.db);});
  require('./central-audit').installAuditSchema(store);
  store.db.exec('CREATE TABLE copy_dev_identity(project TEXT,realm TEXT,deployment_id TEXT)');
  store.run('INSERT INTO copy_dev_identity VALUES(?,?,?)',manifest.project,manifest.realm,manifest.deploymentId);

@@ -1,4 +1,5 @@
 import QRCode from '../vendor/qr-matrix.mjs';
+import {appIdentity,secureDeviceId} from './device-identity.mjs';
 
 const storageKey='nhip-device-enrollment-v1';
 const token32=/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
@@ -99,10 +100,11 @@ export async function linkPhone({api,scan,info,owner,session,current,keys,crypto
     if(!owner||!token32.test(scan?.reference)||now()>=Math.min(scan.deadline,info.expiresAt))fail('ENROLLMENT_UNAVAILABLE');
   }
   check();
-  if(!crypto?.subtle||!crypto.randomUUID)fail('DEVICE_KEY_STORAGE');
+  if(globalThis.isSecureContext===false||!crypto?.subtle)fail('DEVICE_SECURE_CONTEXT_REQUIRED');
+  const identity={...await appIdentity(),identityConsent:true};
   const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
   const publicKey=await crypto.subtle.exportKey('jwk',pair.publicKey);
-  const id=crypto.randomUUID();
+  const id=secureDeviceId(crypto);
   const record={id,owner,deviceId:info.deviceId,privateKey:pair.privateKey,credentialId:null};
   let stored=false,submitted=false;
   try{
@@ -120,7 +122,7 @@ export async function linkPhone({api,scan,info,owner,session,current,keys,crypto
     check();
     if(now()>=expiresAt)fail('CHALLENGE_UNAVAILABLE');
     submitted=true;
-    const result=await api(flow+'complete','POST',{reference:scan.reference,challenge,signature});
+    const result=await api(flow+'complete','POST',{reference:scan.reference,challenge,signature,identity});
     if(result?.deviceId!==deviceId||result.deviceStatus!=='linked'||!result.credentialId)fail('DEVICE_OUTCOME_UNKNOWN');
     await keys.put({...saved,credentialId:result.credentialId});
     sameSession(session,current);
@@ -135,9 +137,26 @@ export async function linkPhone({api,scan,info,owner,session,current,keys,crypto
 }
 
 export function deviceMessage(e){
+  const code=/^[A-Z][A-Z0-9_]{0,79}$/.test(e?.code||'')?e.code:null;
+  const request=/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(e?.requestId||'')?e.requestId:null;
+  return deviceMessageText(e)+(code?' Mã lỗi: '+code+'.':'')+(request?' Mã yêu cầu: '+request+'.':'');
+}
+function deviceMessageText(e){
   if(['NotSupportedError','DataCloneError','QuotaExceededError','SecurityError','InvalidAccessError'].includes(e?.name))
     return 'Trình duyệt không sử dụng được khóa hoặc bộ nhớ bảo mật. Hãy kiểm tra dung lượng và mở mã trong Safari hoặc Chrome.';
   switch(e?.code){
+    case 'DEVICE_SECURE_CONTEXT_REQUIRED':return 'Cần mở địa chỉ HTTPS của máy chủ trong Safari và tin cậy chứng chỉ CA. Không dùng HTTP để liên kết khóa.';
+    case 'DEVICE_IDENTITY_STORAGE':return 'Safari không lưu được định danh thiết bị. Mở tab thông thường, kiểm tra dung lượng và quyền lưu dữ liệu trang web. Không xóa dữ liệu nếu đã có khóa liên kết.';
+    case 'INVALID_DEVICE_FIELDS':return 'Dữ liệu liên kết không khớp phiên bản máy chủ. Tải lại trang trên cả máy phát QR và iPhone, rồi cấp mã mới.';
+    case 'INVALID_DEVICE_PUBLIC_KEY':case 'INVALID_DEVICE_PROOF':return 'Không xác minh được khóa hoặc chữ ký thiết bị. Cập nhật Safari/iOS rồi cấp mã liên kết mới.';
+    case 'DEVICE_LIMIT':return 'Tối đa 3 thiết bị hoạt động. Thu hồi thiết bị cũ trước khi thêm mới.';
+    case 'DEVICE_IDENTITY_CONSENT_REQUIRED':return 'Cần đồng ý lưu định danh ứng dụng để đăng ký thiết bị.';
+    case 'INVALID_DEVICE_IDENTITY':return 'Định danh ứng dụng không hợp lệ. Mở lại ứng dụng và thử đăng ký lại.';
+    case 'DEVICE_IDENTITY_DUPLICATE':return 'Safari/ứng dụng này còn một thiết bị đã đăng ký chưa thu hồi. Hãy dùng bản ghi LINKED hiện có. Thu hồi khóa chỉ bỏ liên kết, không bỏ đăng ký; muốn đăng ký lại phải chọn Thu hồi thiết bị trên đúng bản ghi còn hoạt động.';
+    case 'DEVICE_PRIMARY_CONFLICT':return 'Thiết bị chính vừa thay đổi. Tải lại danh sách trước khi chọn lại.';
+    case 'DEVICE_PRIMARY_NOT_READY':return 'Cần khai báo định danh và liên kết khóa cho thiết bị trước khi chọn làm thiết bị chính.';
+    case 'ATTENDANCE_PRIMARY_REQUIRED':return 'Chỉ thiết bị chính được chấm công. Thiết bị phụ dùng để xem lịch và bảng công.';
+    case 'DEVICE_POLICY_PENDING':return 'Chức năng thiết bị đang chờ quản trị viên cập nhật cấu hình máy chủ.';
     case 'DEVICE_OUTCOME_UNKNOWN':return 'Chưa xác nhận được kết quả. Mở danh sách thiết bị để đối chiếu. Nếu đã liên kết nhưng không dùng được khóa, hãy thu hồi khóa trước khi cấp QR mới.';
     case 'DEVICE_KEY_STORAGE':return 'Trình duyệt không lưu hoặc đọc lại được khóa. Hãy mở bằng Safari hoặc Chrome ở chế độ thông thường và kiểm tra dung lượng.';
     case 'DEVICE_SESSION_CHANGED':case 'INVALID_TOKEN':case 'SESSION_REVOKED':return 'Phiên đăng nhập đã thay đổi. Hãy đăng nhập lại rồi quét mã mới.';

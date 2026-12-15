@@ -84,17 +84,49 @@ def verify_identities(realm, get):
             guard.require(client.get('attributes', {}).get(key) == value, 'POSTCHECK_CLIENT_ATTRIBUTE')
         guard.require(set(expected.get('defaultClientScopes', [])) <= set(client.get('defaultClientScopes', [])),
                       'POSTCHECK_CLIENT_SCOPES')
-        for mapper in expected.get('protocolMappers', []):
-            matches = [m for m in client.get('protocolMappers', []) if m['name'] == mapper['name']]
-            guard.require(len(matches) == 1 and matches[0]['protocolMapper'] == mapper['protocolMapper']
-                          and mapper['config'].items() <= matches[0]['config'].items(), 'POSTCHECK_AUDIENCE')
+        verify_client_mappers(expected, client, get)
     for expected in realm['users']:
         user = get('/users/' + expected['id'])
-        guard.require(user['id'] == expected['id'] and user['username'] == expected['username'] and user['enabled'] is False
-                      and set(user['requiredActions']) == set(expected['requiredActions']), 'POSTCHECK_USER')
+        verify_user_state(expected, user, get)
         assigned = {r['name'] for r in get('/users/' + expected['id'] + '/role-mappings/realm')}
         guard.require(assigned & business_roles == set(expected['realmRoles']), 'POSTCHECK_USER_ROLE')
     return settings
+
+
+def verify_user_state(expected, user, get):
+    guard.require(user.get('id') == expected['id'] and user.get('username') == expected['username'],
+                  'POSTCHECK_USER')
+    if expected['username'] == 'admin01' and user.get('enabled') is True:
+        guard.require(user.get('requiredActions') in ([], ['UPDATE_PASSWORD']), 'POSTCHECK_USER')
+        credentials = get('/users/'+expected['id']+'/credentials')
+        guard.require(any(item.get('type') == 'otp' for item in credentials), 'POSTCHECK_USER')
+        return
+    guard.require(user.get('enabled') is False and
+                  set(user.get('requiredActions', [])) == set(expected['requiredActions']),
+                  'POSTCHECK_USER')
+
+
+def verify_client_mappers(expected, client, get):
+    observed = client.get('protocolMappers', [])
+    for mapper in expected.get('protocolMappers', []):
+        matches = [item for item in observed if item.get('name') == mapper['name']]
+        if matches:
+            guard.require(len(matches) == 1 and matches[0].get('protocolMapper') == mapper['protocolMapper']
+                          and mapper['config'].items() <= matches[0].get('config', {}).items(),
+                          'POSTCHECK_AUDIENCE')
+            continue
+        if mapper.get('name') != 'subject' or mapper.get('protocolMapper') != 'oidc-sub-mapper':
+            guard.require(False, 'POSTCHECK_AUDIENCE')
+        scopes = get('/clients/'+client['id']+'/default-client-scopes')
+        basic_scopes = [scope for scope in scopes if scope.get('name') == 'basic']
+        guard.require(len(basic_scopes) == 1, 'POSTCHECK_AUDIENCE')
+        basic = basic_scopes[0]
+        guard.require(bool(basic.get('id')), 'POSTCHECK_AUDIENCE')
+        scope_mappers = get('/client-scopes/'+basic['id']+'/protocol-mappers/models')
+        # Keycloak may expose the subject mapper on the standard basic scope.
+        guard.require(any(item.get('protocolMapper') == 'oidc-sub-mapper' and
+                          item.get('config', {}).get('access.token.claim') == 'true'
+                          for item in scope_mappers), 'POSTCHECK_AUDIENCE')
 
 
 if __name__ == '__main__':

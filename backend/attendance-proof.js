@@ -18,6 +18,7 @@ function installed(db) {
 function installSchema(db) {
   if (!db.isTransaction) throw Error('ATTENDANCE_PROOF_TRANSACTION_REQUIRED');
   if (!installed(db)) db.exec(ddl);
+  require('./attendance-qr').installSchema(db);
 }
 
 function attendanceProof({store, policy, reject, now}) {
@@ -31,6 +32,7 @@ function attendanceProof({store, policy, reject, now}) {
     const {staff} = req.app.locals.identityBindings.unchanged(req.principal);
     if (staff.id !== req.staff.id || staff.disabled || staff.governance_state !== 'active' ||
         staff.role !== req.staff.role || staff.mfa_required !== req.staff.mfa_required || iat <= staff.revoked_before) unavailable();
+    if (staff.mfa_required && !(Array.isArray(req.claims.amr) && req.claims.amr.includes('otp')) && req.claims.acr !== '2') unavailable();
     return digest(JSON.stringify([iss,sub,sid]));
   }
   function activeKey(owner, id) {
@@ -39,6 +41,7 @@ function attendanceProof({store, policy, reject, now}) {
       WHERE k.id=? AND d.owner_staff_id=? AND d.status='pending' AND k.revoked_at IS NULL`,id,owner);
     // Registry exposes a pending device with a live credential as LINKED.
     if (!key) unavailable();
+    require('./device-policy').requirePrimary(store,owner,key.device_id,reject);
     return key;
   }
   function message(nonce, row, key) {

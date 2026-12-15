@@ -3,7 +3,7 @@ const {DatabaseSync}=require('node:sqlite');
 const {migrate,checkedFile}=require('./copy-dev-migrate');
 const manifest={project:'zt-copy-dev',realm:'company-iam-copy-dev',deploymentId:'12345678-1234-1234-1234-123456789abc'};
 function fixture(){const db=new DatabaseSync(':memory:');db.exec("PRAGMA foreign_keys=ON; CREATE TABLE staff(id TEXT PRIMARY KEY); INSERT INTO staff VALUES('synthetic'); CREATE TABLE copy_dev_identity(project TEXT,realm TEXT,deployment_id TEXT)");db.prepare('INSERT INTO copy_dev_identity VALUES(?,?,?)').run(manifest.project,manifest.realm,manifest.deploymentId);return db;}
-test('identified fixture migration is idempotent and preserves staff',()=>{const db=fixture();try{assert.deepEqual(migrate(db,manifest).applied,['employee_profiles','employee_avatars','devices','device_enrollments','device_challenges','device_credentials']);assert.deepEqual(migrate(db,manifest).applied,[]);assert.equal(db.prepare('SELECT id FROM staff').get().id,'synthetic');}finally{db.close();}});
+test('identified fixture migration is idempotent and preserves staff',()=>{const db=fixture();try{assert.deepEqual(migrate(db,manifest).applied,['governance_control','audit_integrity','employee_profiles','employee_avatars','attendance_sessions','attendance_qr_challenges','devices','device_enrollments','device_challenges','device_credentials','device_policy']);assert.deepEqual(migrate(db,manifest).applied,[]);assert.equal(db.prepare('SELECT id FROM staff').get().id,'synthetic');}finally{db.close();}});
 test('missing, duplicate and mismatched identities cannot migrate',()=>{for(const mode of ['missing','duplicate','mismatch']){const db=fixture();try{db.exec(mode==='missing'?'DROP TABLE copy_dev_identity':mode==='duplicate'?'INSERT INTO copy_dev_identity SELECT * FROM copy_dev_identity':"UPDATE copy_dev_identity SET realm='company-iam'");assert.throws(()=>migrate(db,manifest));assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_schema WHERE name='employee_profiles'").get().n,0);}finally{db.close();}}});
 test('partial malformed schema rolls back new tables',()=>{const db=fixture();try{db.exec('CREATE TABLE employee_avatars(staff_id TEXT)');assert.throws(()=>migrate(db,manifest),e=>e.code==='PROFILE_SCHEMA_MISMATCH');assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_schema WHERE name='employee_profiles'").get().n,0);}finally{db.close();}});
 test('foreign project and original paths rejected',()=>{const db=fixture();try{assert.throws(()=>migrate(db,{...manifest,project:'original'}));for(const file of ['D:/ZeroTrust/backend/data/attendance.sqlite','D:/ZeroTrust - Copy/backend/data/attendance.sqlite'])assert.throws(()=>checkedFile(file),e=>e.code==='PATH_NOT_COPY_DEV');}finally{db.close();}});
@@ -27,7 +27,8 @@ test('explicit device migration preserves populated legacy tables and repeats wi
   const tables = store.all("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name");
   const legacyRows = () => tables.map(({ name }) => store.all('SELECT * FROM "' + name + '" ORDER BY rowid'));
   const before = legacyRows();
-  assert.deepEqual(migrate(db, manifest).applied, ['devices','device_enrollments','device_challenges','device_credentials']);
+  assert.deepEqual(migrate(db, manifest).applied, ['attendance_sessions','attendance_qr_challenges',
+    'devices','device_enrollments','device_challenges','device_credentials','device_policy']);
   assert.deepEqual(legacyRows(), before);
   const registry = require('./devices').createDeviceRegistry(store);
   const row = registry.create('old', {label:'Fixture phone'});

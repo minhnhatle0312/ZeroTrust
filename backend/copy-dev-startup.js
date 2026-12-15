@@ -5,6 +5,7 @@ const {checkedFile,validateIdentity}=require('./copy-dev-migrate');
 function validateExisting(db,manifest){
  validateIdentity(db,manifest);
  validateBaseSchema(db);
+ if(!require('./attendance-sessions').installed(db)||!require('./attendance-qr').installed(db))throw Error('COPY_DEV_ATTENDANCE_SCHEMA_REQUIRED');
 }
 function validateBaseSchema(db){
  for(const [table,columns] of Object.entries({

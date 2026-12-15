@@ -58,9 +58,12 @@ function schemaVersion(db) {
     OR name COLLATE NOCASE IN ('devices', 'devices_owner_status')`).all();
   if (objects.length === 0) return 0;
   const schema = new Map(objects.map(row => [row.name, row.sql]));
-  if (objects.length === 2 && schema.get('devices_owner_status') === indexSql) {
-    if (schema.get('devices') === tableSql) return 2;
-    if (schema.get('devices') === legacyTableSql) return 1;
+  // SQLite preserves the original DDL text. Normalize insignificant formatting
+  // so frozen legacy schemas remain recognizable after a source reformat.
+  const normalizeSql = value => String(value).replace(/\s+/g, '').replace(/;$/, '').toLowerCase();
+  if (objects.length === 2 && normalizeSql(schema.get('devices_owner_status')) === normalizeSql(indexSql)) {
+    if (normalizeSql(schema.get('devices')) === normalizeSql(tableSql)) return 2;
+    if (normalizeSql(schema.get('devices')) === normalizeSql(legacyTableSql)) return 1;
   }
   fail('DEVICE_SCHEMA_MISMATCH');
 }

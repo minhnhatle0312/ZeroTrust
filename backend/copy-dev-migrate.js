@@ -19,8 +19,18 @@ function migrate(db,manifest){
   const tables=db.prepare("SELECT name FROM sqlite_schema WHERE type='table'").all().map(r=>r.name);
   if(!tables.includes('staff'))fail('STAFF_SCHEMA_MISSING');
   const applied=[];
+  const hadControl=tables.includes('governance_tasks'),hadIntegrity=tables.includes('audit_integrity');
+  require('./governance-control').installSchema(db);if(!hadControl)applied.push('governance_control');
+  require('./audit-integrity').installSchema(db);if(!hadIntegrity)applied.push('audit_integrity');
   for(const [table,module] of [['employee_profiles','./employee-profiles'],['employee_avatars','./avatars']]){
    if(!tables.includes(table)){require(module).installSchema(db);applied.push(table);}
+  }
+  const attendanceSessions=require('./attendance-sessions');
+  const sessionsInstalled=attendanceSessions.installed(db);
+  attendanceSessions.installSchema(db);
+  if(!sessionsInstalled)applied.push('attendance_sessions');
+  if(!require('./attendance-qr').installed(db)){
+   require('./attendance-qr').installSchema(db);applied.push('attendance_qr_challenges');
   }
   const expected={employee_profiles:['staff_id','preferred_name','phone','address','birth_date','emergency_contact','job_title','updated_at'],
    employee_avatars:['staff_id','image','revision','window_start','uploads','updated_at']};
@@ -36,12 +46,13 @@ function migrate(db,manifest){
   }
   if(require('./devices').installSchema(db))applied.push('devices');
   if(require('./device-enrollment-schema').installSchema(db))applied.push('device_enrollments','device_challenges','device_credentials');
+  if(!require('./device-policy').installed(db)){require('./device-policy').installSchema(db);applied.push('device_policy');}
   if(db.prepare('PRAGMA foreign_key_check').all().length)fail('FOREIGN_KEY_CHECK_FAILED');
   db.exec('COMMIT');return {status:'PASS',applied};
  }catch(error){db.exec('ROLLBACK');throw error;}
 }
 function checkedFile(file){
- const root=path.resolve('D:/ZeroTrust - Copy/.local/copy-dev');
+ const root=path.resolve('D:/IAM-ZeroTrust/.local/copy-dev');
  const target=path.resolve(file),relative=path.relative(root,target);
  if(!relative||relative==='..'||relative.startsWith('..'+path.sep)||path.isAbsolute(relative))fail('PATH_NOT_COPY_DEV');
  for(let item=target;;item=path.dirname(item)){
@@ -61,7 +72,7 @@ function migrateAudit(store,manifest){
 }
 function main(){
  if(process.argv.slice(2).join(' ')!=='apply')fail('USE_EXPLICIT_APPLY');
- const root='D:/ZeroTrust - Copy/.local/copy-dev';
+ const root='D:/IAM-ZeroTrust/.local/copy-dev';
  const manifest=JSON.parse(fs.readFileSync(checkedFile(root+'/manifest.json'),'utf8'));
  const filename=checkedFile(root+'/backend/attendance.sqlite');
  // Verify read-only before opening for writing; verify again inside the transaction.

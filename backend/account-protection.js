@@ -7,7 +7,10 @@ function denied(code, status) {
 async function remoteAuthority(identity, principal) {
   let state;
   try { state = await identity.accountAuthority(principal.subject); }
-  catch { denied('IDENTITY_UNAVAILABLE', 503); }
+  catch(error) {
+    const status=error?.status||error?.httpStatus;
+    denied(status===401||status===403?'IDENTITY_ADMIN_PERMISSION_MISSING':'IDENTITY_UNAVAILABLE',503);
+  }
   if (!state || state.id !== principal.subject || !Array.isArray(state.roles) ||
       !state.roles.every(role => typeof role === 'string' && role.trim() !== '')) {
     denied('IDENTITY_UNAVAILABLE', 503);

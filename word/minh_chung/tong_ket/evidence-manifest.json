@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-15",
+  "figures": [
+    {
+      "figure": "Hình 3.1. Các lớp trong kiến trúc Copy-Dev",
+      "source": "word/final_assets/architecture.png",
+      "copy": "03_01_architecture.png",
+      "sha256": "71e43ef44f00d767d49fb840ba19c25d9e61b32f82533b8a5f24b96017c91f43",
+      "scope": "Sơ đồ biên soạn từ mã nguồn; các hàng mô tả lớp xử lý, không phải mọi liên kết là luồng nối tiếp."
+    },
+    {
+      "figure": "Hình 4.1. Form đăng nhập localhost sau triển khai",
+      "source": "word/final_assets/login-live.png",
+      "copy": "04_01_login-live.png",
+      "sha256": "683ef0a364c027b547b5aeaa7d6d9c916191cc1ef7668b8cb870c09b0a051928",
+      "scope": "Ảnh chụp thật ngày 14/12/2026 bằng trình duyệt sạch; không nhập mật khẩu, không chứng minh đăng nhập đầu-cuối đã thành công."
+    },
+    {
+      "figure": "Hình 4.2. Phân biệt thiết bị chính và thiết bị phụ",
+      "source": "word/minh_chung/tuan9/devices-light.png",
+      "copy": "04_02_devices-light.png",
+      "sha256": "4bf516d1d346c4a1b6b7cd7d62600dbcd9c76e12aaf565b71b82c3fd4deb6919",
+      "scope": "Ảnh lịch sử ngày 05/12/2026, giao diện với dữ liệu giả lập; minh họa vai trò thiết bị, không xác nhận điện thoại thật."
+    },
+    {
+      "figure": "Hình 4.3. Trình tự xác nhận chấm công bằng QR",
+      "source": "word/final_assets/qr-flow.png",
+      "copy": "04_03_qr-flow.png",
+      "sha256": "8e35e9f85abce8dc25ddbdfa2a0e5914394051373dc5293ab5017b1bcc6f3834",
+      "scope": "Sơ đồ luồng từ source attendance-qr.js và AttendanceScanner; không phải kết quả quét trên thiết bị thật."
+    },
+    {
+      "figure": "Hình 5.1. Chuỗi kiểm soát trong kịch bản vượt quyền",
+      "source": "word/final_assets/security-chain.png",
+      "copy": "05_01_security-chain.png",
+      "sha256": "ffab6dc108f5d35573433499746807d8f33321d4ad129cd6adf25d430468c960",
+      "scope": "Sơ đồ từ backend/security-response.test.js và api-policy.test.js; không phải ảnh một cuộc tấn công thực tế."
+    },
+    {
+      "figure": "Hình 6.1. Workspace chế độ sáng",
+      "source": ".runtime/app-spaces/workspace-light.png",
+      "copy": "06_01_workspace-light.png",
+      "sha256": "119ec2015271589e2f0cc56de780366986e1478da6a824a537a2035ec7716150",
+      "scope": "B – ảnh từ kiểm thử giao diện cô lập; số giờ và nhân sự là dữ liệu minh họa, không phải báo cáo chấm công thật."
+    },
+    {
+      "figure": "Hình 6.2. Security có màu và bố cục riêng",
+      "source": ".runtime/app-spaces/security-light.png",
+      "copy": "06_02_security-light.png",
+      "sha256": "4fc5ca95459730c92dfb5bb262f3ae155c7582f6f886a6acadea54f772b3c42b",
+      "scope": "B – ảnh kiểm thử giao diện; số cảnh báo minh họa không thể dùng thống kê sự cố vận hành."
+    },
+    {
+      "figure": "Hình 6.3. Workspace tối trên màn hình nhỏ",
+      "source": ".runtime/app-spaces/workspace-dark-mobile.png",
+      "copy": "06_03_workspace-dark-mobile.png",
+      "sha256": "519308d9ead7a311f3e800ca4734dfdda0cf2a1337805e475163dddae931c51d",
+      "scope": "B – Chrome mô phỏng viewport; kiểm bố cục, không phải ảnh chụp điện thoại vật lý."
+    },
+    {
+      "figure": "Hình 6.4. Security sáng trên màn hình nhỏ",
+      "source": ".runtime/app-spaces/security-light-mobile.png",
+      "copy": "06_04_security-light-mobile.png",
+      "sha256": "2ae958a1801dbc8cfd5a12352e68184751bfde4bb5d4a6ab432337aaf028f49d",
+      "scope": "B – dữ liệu giả lập; minh họa cách tách khu vực công việc và bảo mật."
+    },
+    {
+      "figure": "Hình 6.5. Nút mở camera quét QR trên mobile",
+      "source": ".runtime/validation-20261212/camera-mobile.png",
+      "copy": "06_05_camera-mobile.png",
+      "sha256": "69c271cbeb0a93a7c04888cf8345e22025266f070194aed711a5e5f8093e1e3a",
+      "scope": "B/H – kiểm thử ngày 12/12; ảnh thể hiện trạng thái trước khi mở camera, không thể hiện quét iPhone thành công."
+    },
+    {
+      "figure": "Hình 6.6. Hộp thoại ứng phó thủ công có điều khoản và lý do",
+      "source": "word/minh_chung/tuan9/manual-response-synthetic.png",
+      "copy": "06_06_manual-response-synthetic.png",
+      "sha256": "2c207f530b49752aaababa0ff5a0f17c7e25376d9e9f8569ac7ae444eb4096e2",
+      "scope": "B/H – ảnh lịch sử tuần 9 với dữ liệu giả lập; trình bày chức năng ứng phó, không chứng minh đã khóa tài khoản thật."
+    },
+    {
+      "figure": "Hình 6.7. Cảnh báo đỏ cho người quản trị đang mở ứng dụng",
+      "source": "word/minh_chung/tuan9/admin-red-synthetic.png",
+      "copy": "06_07_admin-red-synthetic.png",
+      "sha256": "9fc4d36ce50288462e80d655174a521cc36c628568a2829d13d1399894215d59",
+      "scope": "B/H – ảnh cảnh báo giả lập tuần 9; chứng minh giao diện cảnh báo trong test, không phải cuộc tấn công thật."
+    },
+    {
+      "figure": "Hình 6.8. Vòng đời danh tính trên di động",
+      "source": "word/final_assets/workflow-crop.png",
+      "copy": "06_08_workflow-crop.png",
+      "sha256": "f2b3bcb88b3b898c34b402157c54e15279ae5f740996844cd8695ba2115ddbe7",
+      "scope": "B – trích vùng đầu ảnh kiểm thử cô lập. Bản gốc: .runtime/governance-mobile/workflows.png."
+    },
+    {
+      "figure": "Hình 6.9. Rà soát quyền trên di động",
+      "source": "word/final_assets/review-crop.png",
+      "copy": "06_09_review-crop.png",
+      "sha256": "430d5696883ac957e6b8c8082792ca7999b87cf0ef2ada30e17ec0c5cc049977",
+      "scope": "B – trích vùng đầu ảnh kiểm thử cô lập. Bản gốc: .runtime/governance-mobile/reviews.png."
+    },
+    {
+      "figure": "Hình 6.10. Điều hành bảo mật trên di động",
+      "source": "word/final_assets/control-crop.png",
+      "copy": "06_10_control-crop.png",
+      "sha256": "254f1ef4c89e0516cb4b83f3dea5ff4647d8e29dad124455aa725b328d07cc25",
+      "scope": "B – trích vùng đầu ảnh kiểm thử cô lập. Bản gốc: .runtime/control-center/mobile.png."
+    },
+    {
+      "figure": "Hình 6.11. Tổng hợp kết quả kiểm thử an ninh ngày 15/12",
+      "source": "word/final_assets/security-results.png",
+      "copy": "06_11_security-results.png",
+      "sha256": "fd1660abedfeac887f4376402f002c6fd017da41ca545803df4e6df15a51d4aa",
+      "scope": "Hình dựng từ results.json của lượt chạy thật trong fixture; không phải ảnh terminal hay bằng chứng môi trường vận hành."
+    },
+    {
+      "figure": "Hình 6.12. Hộp thoại điều khoản và thao tác ứng phó",
+      "source": "word/minh_chung/tong_ket/an_ninh_20261215/manual-response.png",
+      "copy": "06_12_manual-response.png",
+      "sha256": "fba4fd4ce1178e3043c02cd5640b99458857ae01c461136fbc83bd72e5e04273",
+      "scope": "Ảnh mới từ browser suite cô lập ngày 15/12/2026; API/danh tính giả lập. Ảnh không chứng minh thao tác nguồn thật đã hoàn tất."
+    },
+    {
+      "figure": "Hình 6.13. Điều hành bảo mật tại viewport mobile",
+      "source": "word/minh_chung/tong_ket/an_ninh_20261215/control-mobile.png",
+      "copy": "06_13_control-mobile.png",
+      "sha256": "93a90682519271bd9564e2bbed78697feaac44a579c50117b0b8e58a88305df9",
+      "scope": "Ảnh mới từ browser suite cô lập ngày 15/12/2026; API/danh tính giả lập. Ảnh không chứng minh thao tác nguồn thật đã hoàn tất."
+    }
+  ],
+  "source_level": "mixed; each figure explicitly labeled"
+}

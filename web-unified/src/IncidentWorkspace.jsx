@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Badge,Dialog,Empty,ExportButton} from '../../shared/ui.jsx';
 import {relatedAccount,verifiedIncidentAccount,CENTRAL,states,severities,confidence,stamp,incidentPath,incidentRoute,listPath,timelineItems,errorText,evidenceFor,findEventIncidents} from './security-data.mjs';
 import {IncidentEditor} from './IncidentEditor.jsx';
+import {SecurityResponseButton} from './SecurityLive.jsx';
 
 export function useRead(api,path,revision=0){
   const [result,setResult]=useState({busy:true,data:null,error:null}),[tick,setTick]=useState(0);
@@ -74,6 +75,7 @@ export function IncidentDetail({api,origin,id,onBack,revision=0,canManage=false,
     <div className="incident-navigation"><button className="ui-button secondary" onClick={onBack}>← Danh sách sự cố</button><Badge>{canManage?'Quyền ghi điều tra · admin':'Chỉ xem · auditor'}</Badge>{canManage&&d&&<button className="ui-button" onClick={()=>{setNotice('');setEditor(d);}}>Cập nhật điều tra</button>}<button className="ui-button secondary" disabled={result.busy} onClick={()=>{setNotice('');result.reload();}}>Tải lại chi tiết</button></div>
     {target&&onManageAccount&&!result.busy&&!result.error&&<button className="ui-button secondary" disabled={checkingAccount} onClick={openRelatedAccount}>Quản lý tài khoản liên quan</button>}
     <ReadFeedback result={result}/>{notice&&<p className="ui-notice" role="status">{notice}</p>}
+    {d&&!result.busy&&!result.error&&<SecurityResponseButton api={api} detail={d} profile={profile} onSaved={result.reload}/>}
     {!result.busy&&!result.error&&!d&&<p role="alert" className="ui-notice error">Máy chủ chưa trả hồ sơ theo hợp đồng sự cố. Vui lòng tải lại hoặc kiểm tra phiên bản dịch vụ.</p>}
     {d&&<><header className="incident-hero"><div><p className="ui-eyebrow">{origin==='sqlite'?'CẢNH BÁO CỤC BỘ · SQLITE':'AUDIT / DETECTION · POSTGRESQL'}</p><h2>{d.type||d.rule}</h2><p className="security-code">{d.incidentRef}</p></div><div><Severity value={d.severity}/><Badge>{states[d.state]||d.state}</Badge><Badge tone={d.resolution?.verified?'green':'amber'}>{d.resolution?.verified?'Đã xác minh khắc phục':'Chưa xác minh khắc phục'}</Badge></div></header>
     <nav className="incident-jump" aria-label="Các phần hồ sơ">{[['overview','Tổng quan'],['source','Nguồn & bằng chứng'],['timeline','Diễn biến'],['cause','Nguyên nhân'],['proposals','Đề xuất'],['results','Kết quả']].map(([key,label])=><button className="ui-button secondary" key={key} onClick={()=>{const el=document.getElementById('incident-'+key);el?.focus();el?.scrollIntoView({block:'start',behavior:'auto'});}}>{label}</button>)}</nav>

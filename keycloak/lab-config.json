@@ -15,9 +15,12 @@
     "webOrigins": ["http://localhost:5173"],
     "attributes": {
       "pkce.code.challenge.method": "S256",
-      "post.logout.redirect.uris": "http://localhost:5173##http://localhost:5173/*"
+      "post.logout.redirect.uris": "http://localhost:5173##http://localhost:5173/*",
+      "acr.loa.map": "{\"2\":2}",
+      "minimum.acr.value": "2",
+      "default.acr.values": "2"
     },
-    "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email"]
+    "defaultClientScopes": ["basic", "web-origins", "acr", "profile", "roles", "email"]
   },
   "audienceMapper": {
     "name": "employee-api-audience",

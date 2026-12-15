@@ -4,6 +4,33 @@ Workspace duy nhất: `D:\ZeroTrust - Copy`. Không dùng launcher/setup cũ.
 Website duy nhất: Unified15175; Backend13001; IAM18080; Audit18090.
 Project `zt-copy-dev`, realm `company-iam-copy-dev`. Không dùng dữ liệu/credential dự án gốc.
 
+## Runtime cập nhật 02/12/2026
+
+Đọc docs/PROJECT_CONTEXT.md trước khi thao tác. Các giả định A0.2 trong tài liệu này
+là lịch sử; không chạy lại prepare/reset. Workspace hiện tại là D:\IAM-ZeroTrust.
+Đăng nhập người dùng qua http://localhost:15175; master admin vẫn ở
+http://localhost:18080/admin/.
+
+Build giao diện hiện tại bằng PowerShell:
+
+```powershell
+$env:ZT_COPY_DEV_LOCAL_LOGIN='true'
+npm --prefix web-unified run build -- --outDir ../.runtime/qr-fix-build
+```
+
+Gateway dùng `node scripts/copy_dev_gateway.mjs`, chiếm cổng 15175 thay Vite preview.
+Backend dùng IAM_BACKEND_ENV trỏ tới
+.local/copy-dev-backups/reset-20261202T101458Z/backend-runtime.env hiện tại.
+Không chạy thêm tiến trình nếu cổng đã được dùng; tiến trình nền cần cửa sổ ẩn.
+Realm frontendUrl và public issuer Backend đều phải dùng http://localhost:15175.
+Theme nguồn ở keycloak/themes/nhip-local, runtime ở /opt/keycloak/themes/nhip-local.
+Nếu recreate container cần copy lại theme vào đúng container có label project
+zt-copy-dev, service keycloak; không reset dữ liệu để khôi phục theme.
+
+Chấm công máy tính: Thiết bị của tôi → đăng ký máy → Liên kết trình duyệt này;
+sau đó Chấm công → Tạo QR → Xác nhận bằng khóa thiết bị. Không cần camera.
+Khóa nằm trong đúng trình duyệt đã liên kết; xóa dữ liệu trình duyệt cần liên kết lại.
+
 ## Các lệnh offline
 
 Chạy từ workspace bằng PowerShell có quyền đọc Docker Desktop, không cần tự nâng quyền:
@@ -105,7 +132,9 @@ stack, lấy token trong bộ nhớ từ master ở loopback 18080 và chỉ POS
 Admin API xác nhận realm đích trả 404. Nếu realm tồn tại, dừng. Nếu đã in
 CREATE_ATTEMPT mà chưa in REALM_IMPORT_PASS, kiểm tra chỉ đọc trạng thái IAM trước
 khi quyết định tiếp. Hậu kiểm bao gồm discovery, cấu hình hai client, role, sáu
-UUID/user disabled và required actions, audience và danh sách provider federation.
+UUID/role, required actions, audience và danh sách provider federation. Năm fixture
+khác phải còn disabled; `admin01` chỉ được enabled khi không còn required action và
+đã có OTP credential.
 
 ## A0.2.4 — Kiểm kê sau import và chuẩn bị LDAP Federation
 
@@ -123,6 +152,28 @@ trong phản hồi GET. Để tìm đúng service account, script dùng một SE
 trên PostgreSQL IAM rồi đọc role hiệu lực và group membership qua Admin API.
 Kiểm tra CA trong container Keycloak, bind và đọc membership bằng reader tại
 ldaps://ldap:636. Bind từ chính provider Keycloak còn chờ nghiệm thu riêng.
+Subject mapper có thể được cung cấp bởi client scope `basic`; kiểm kê xác nhận
+scope này có mapper `oidc-sub-mapper` bật claim trong access token, không thêm mapper
+trùng vào client live.
+
+Sau khi đã duyệt rõ quyền quản lý tài khoản của Backend, lệnh ghi riêng là:
+
+```powershell
+python -I -B scripts/copy_dev_federation.py --grant-user-provisioning
+```
+
+Lệnh gán role `manage-users` cho service account `copy-dev-control` và thêm đúng
+role đó vào scope mapping của client, để claim được phép xuất hiện trong token
+client-credentials. Không gán `realm-admin`, không đổi quyền `admin01` và không tạo
+tài khoản người dùng. `fullScopeAllowed` phải tiếp tục `false`; preflight và hậu kiểm
+kiểm tra cấu hình client, role trực tiếp/hiệu lực và scope mapping chính xác.
+Quyền này cho Backend khả năng quản lý người dùng trong realm nên secret của
+service account phải được bảo vệ. `MANAGE_USERS_GRANT_ATTEMPT` hoặc
+`MANAGE_USERS_SCOPE_ATTEMPT` nghĩa là POST đã bắt đầu. Nếu lệnh dừng sau một trong
+các dấu này mà chưa có `MANAGE_USERS_GRANT_PASS`, không chạy lại ngay: trước tiên
+dùng lệnh kiểm kê không cờ để xác nhận trạng thái. Sau khi thay đổi scope, cần xác
+minh role có trong token mới và làm mới token Backend đã cache trước khi kết luận
+API tạo tài khoản hoạt động.
 
 Provider theo plan dùng READ_ONLY, NO_CACHE, entryUUID, bind reader, chỉ tìm
 uid=ldap-* dưới ou=people; sync đăng ký tắt, hai chu kỳ sync đặt -1. importEnabled=true
@@ -254,6 +305,54 @@ python -I -B scripts/federation_lab.py preflight
 ```
 
 Đã chạy 478 test cô lập đạt; Docker runtime lab còn BLOCKED trong sandbox. Xem [lệnh prepare/start sau phê duyệt, kiểm tra từng ca và phục hồi](../../docs/COPY_DEV_LDAP_INTEGRATION_LAB.md). Giữ provider Copy-Dev disabled.
+
+## A0.2.4.10 — MFA LoA2 riêng cho employee-portal
+
+Backend Copy-Dev giữ nguyên chính sách: tài khoản cần MFA phải có `acr=2` và
+`amr` chứa cả `pwd`, `otp`. Khi `/api/profile` trả `403 MFA_ASSURANCE_REQUIRED`,
+không tắt hoặc hạ kiểm tra MFA ở Backend.
+
+Flow `copy-dev-employee-portal-loa2` được tạo từ flow `browser`, thêm điều kiện
+LoA 2 (tối đa 300 giây) cùng authenticator reference `pwd`/`otp`, rồi gắn bằng
+browser-flow override **chỉ trên `employee-portal`**. Realm vẫn dùng flow mặc định
+`browser`; không sửa user, role, LDAP, Backend policy, PKCE, redirect URI, scope
+hoặc mapper client. Các client còn lại giữ nguyên flow binding.
+
+Từ PowerShell tại `D:\IAM-ZeroTrust`, kiểm tra chỉ đọc:
+
+```powershell
+Set-Location -LiteralPath 'D:\IAM-ZeroTrust'
+python -I -B scripts/copy_dev_mfa_assurance.py
+```
+
+Sau khi đã duyệt thay đổi IAM, lệnh ghi tường minh là:
+
+```powershell
+python -I -B scripts/copy_dev_mfa_assurance.py --apply
+```
+
+Script kiểm tra artifact/runtime trước khi ghi, tạo snapshot riêng tư có ACL và
+Git ignore, hoàn tất flow, rồi mới đổi binding. Nếu lệnh dừng sau khi tạo flow,
+không chạy `--apply` lại ngay; dùng đúng `realm-flow-state.json` do lệnh trước
+in ra để tiếp tục:
+
+```powershell
+python -I -B scripts/copy_dev_mfa_assurance.py --resume '.local\copy-dev-backups\<snapshot>\realm-flow-state.json'
+```
+
+Khôi phục binding browser trước thay đổi, không xóa flow để giữ đường kiểm tra:
+
+```powershell
+python -I -B scripts/copy_dev_mfa_assurance.py --rollback '.local\copy-dev-backups\<snapshot>\realm-flow-state.json'
+```
+
+Keycloak che giá trị `default.reference.*` khi đọc Admin API. Trạng thái
+`KEYCLOAK_REFERENCE_CONFIG_VALUES_REDACTED` nghĩa là API đã nhận cấu hình nhưng
+không cho đối chiếu trực tiếp hai giá trị; nó không thay cho kiểm thử token thật.
+Sau cập nhật, đăng xuất rồi đăng nhập mới qua `employee-portal` và hoàn tất OTP.
+Xác nhận `/api/profile` trả 200. Nếu vẫn bị chuyển về trang đăng nhập, chỉ chia
+sẻ mã lỗi `MFA_ASSURANCE_REQUIRED` (nếu có), không gửi token/cookie hay ảnh chứa
+thông tin đăng nhập.
 
 ## Kiểm kê writer và SQLite runtime Copy-Dev
 

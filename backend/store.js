@@ -125,6 +125,8 @@ function openStore(filename,{initialize=true,existingOnly=false}={}) {
   `);
   if(migrateNotifications)db.exec("INSERT INTO notifications(id,audience,title,body,section,created_at) SELECT 'legacy-alert:'||id,'security',kind,'Tài khoản: '||username,'alerts',updated_at FROM alerts WHERE status IN ('open','reviewing')");
   require('./incidents').migrate(db);
+  require('./governance-control').installSchema(db);
+  require('./audit-integrity').installSchema(db);
   }
   return {
     schemaInitializationAllowed:initialize,
@@ -148,11 +150,13 @@ function openStore(filename,{initialize=true,existingOnly=false}={}) {
       return id;
     },
     event(req, status, reason, target = null) {
+      if(!db.isTransaction)return this.tx(()=>this.event(req,status,reason,target));
       const time = new Date().toISOString(), u = req.staff;
       const claims=req.claims || {};
       const sessionRef=claims.sid?require('node:crypto').createHash('sha256').update(String(claims.sid)).digest('hex').slice(0,24):null;
       const recorded=this.run('INSERT INTO events(request_id,time,actor_id,username,method,path,status,decision,reason,target,client_id,ip_address,role,session_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', req.requestId,time,u?.id || null,u?.username || 'anonymous',req.method,auditResource(req),status,status < 400 ? 'ALLOW' : 'DENY',reason,target,claims.azp || null,String(req.ip || req.socket?.remoteAddress || '').slice(0,80) || null,u?.role || null,sessionRef);
-      const kinds = { INSUFFICIENT_ROLE:['Vượt quyền chức năng','high'], CROSS_TEAM:['Truy cập khác nhóm','high'], NOT_OWNER:['Truy cập dữ liệu người khác','high'], INVALID_TOKEN:['Token không hợp lệ','medium'], SESSION_REVOKED:['Sử dụng phiên đã thu hồi','high'], ACCOUNT_DISABLED:['Tài khoản đã khóa','high'], FIELD_NOT_ALLOWED:['Chèn trường ngoài cho phép','medium'], RATE_LIMIT:['Tần suất truy cập cao','medium'], ORIGIN_DENIED:['Nguồn truy cập không cho phép','medium'], SELF_APPROVAL:['Tự duyệt đơn của mình','high'], CLIENT_SCOPE_DENIED:['Truy cập ngoài phạm vi ứng dụng','high'], DASHBOARD_ACCESS_DENIED:['Truy cập Web B trái quyền','high'], MFA_SETUP_REQUIRED:['Chưa hoàn tất thiết lập MFA','medium'], REQUIRED_ACTION_PENDING:['Chưa hoàn tất xác thực bắt buộc','medium'] };
+      require('./audit-integrity').append(this,recorded.lastInsertRowid);
+      const kinds = require('./security-response').rules;
       if (kinds[reason]) {
         const [kind,severity] = kinds[reason];
         this.alert({actorId:u?.id || null,username:u?.username || 'anonymous',kind,severity,time,evidence:{source:'events',id:recorded.lastInsertRowid}});

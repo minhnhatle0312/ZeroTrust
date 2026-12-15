@@ -16,6 +16,7 @@ import {GovernancePanel,AccessApprovals} from '../../shared/governance.jsx';
 import {IncidentDetail,IncidentList,EventIncidentLinks} from './IncidentWorkspace.jsx';
 import {incidentRoute,readRoute,states,takeIncidentRoute} from './security-data.mjs';
 import './security.css';
+import ControlCenter from '../../shared/ControlCenter.jsx';
 
 const API=import.meta.env.VITE_API_URL;
 const PORTAL='#/work/overview';
@@ -44,6 +45,7 @@ export default function App({onDenied,onSignOut=()=>keycloak.logout({redirectUri
   useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),8000);return()=>clearTimeout(timer);},[toast]);
   useEffect(()=>{if(!autoRefresh)return;const timer=setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('dialog[open]'))load(true);},20000);return()=>clearInterval(timer);},[autoRefresh]);
   const items=[
+    {id:'control',label:'Điều hành bảo mật',icon:'shield',group:'Giám sát & xử lý',description:'Phân công, đối soát danh tính, khôi phục thiết bị và nhiệm vụ quản trị'},
     {id:'overview',label:'Tổng quan',icon:'grid',group:'Không gian quản trị',description:'Công việc ưu tiên và tình trạng hệ thống'},
     {id:'functions',label:'Tất cả chức năng',icon:'search',group:'Không gian quản trị',description:'Tìm nhanh công cụ bạn cần'},
     {id:'alerts',label:'Cảnh báo',icon:'alert',count:data.openCount,group:'Giám sát & xử lý',description:'Tra cứu bằng chứng và lịch sử điều tra',tone:'amber'},
@@ -92,6 +94,7 @@ export default function App({onDenied,onSignOut=()=>keycloak.logout({redirectUri
     {section==='detection'&&<DetectionPanel api={api} canManage={isAdmin} revision={updated?.getTime()} renderIncidentLinks={eventLinks}/>}
     {section==='central-audit'&&!incident&&<CentralAudit api={api} canManage={isAdmin} revision={updated?.getTime()} renderIncidents={()=><IncidentList api={api} initialOrigin="audit" onOpen={openIncident} revision={updated?.getTime()}/>} renderIncidentLinks={eventLinks}/>}
     {section==='matrix'&&<AccessMatrix api={api}/>}
+    {section==='control'&&<ControlCenter api={api} profile={profile} onManage={user=>setModal({type:'employee',user})}/>}
     {['directory','federation','directory-mapping'].includes(section)&&<DirectoryPanel api={api} canManage={isAdmin} view={section==='federation'?'sync':section==='directory-mapping'?'mappings':'users'} revision={updated?.getTime()}/>}
     {['governance','access-review','grant-matrix'].includes(section)&&<GovernancePanel key={section} api={api} profile={profile} view={section==='access-review'?'reviews':section==='grant-matrix'?'matrix':'workflows'} revision={updated?.getTime()}/>}
     {section==='access-approvals'&&isAdmin&&<AccessApprovals api={api} revision={updated?.getTime()}/>}

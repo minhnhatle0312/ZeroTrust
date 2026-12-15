@@ -1,5 +1,750 @@
 # Ngữ cảnh tiếp quản dự án ZeroTrust
 
+## 15/12/2026 — Báo cáo tăng cường an ninh và chuẩn bị GitHub
+
+Người dùng yêu cầu bổ sung sâu báo cáo Word, minh chứng và đẩy GitHub khi hoàn tất.
+Đã thêm mô hình tài sản/STRIDE, đối chiếu OWASP API/ASVS (không tuyên bố chứng nhận),
+chuỗi ứng phó, phân tích giới hạn injection/audit/rate-limit và 16 kịch bản tái lập.
+Chạy mới 16 tệp Node: 237/237 PASS; 3 browser suites security-live/camera/control
+PASS, dữ liệu giả lập và stream camera mô phỏng. Không dùng tài khoản thật làm fixture.
+Kết quả counts/tên ca/hash nguồn: word/minh_chung/tong_ket/an_ninh_20261215.
+Word kiểm tra 70 trang, 18 hình, 29 bảng, không trang trắng; PDF xuất cùng tên.
+Giới hạn mẫu HUTECH và nghiệm thu phần cứng/LDAP/SSO thật vẫn giữ nguyên.
+
+Chuẩn bị commit source thay đổi và báo cáo/mảnh minh chứng đã lọc vào nhánh
+test-copy-dev, origin minhnhatle0312/ZeroTrust. Không đưa .local/.runtime, secrets,
+database/backup, CA hoặc các báo cáo tuần cũ chưa rà soát vào commit mới. Giữ nguyên
+các xóa chưa commit có sẵn và các tệp ngoài phạm vi gói phát hành.
+
+## 14/12/2026 — Báo cáo tổng kết học phần dạng Word
+
+Đã biên soạn word/BaoCaoDoAnCuoiKy_LeMinhNhat_NguyenMinhTuan.docx:
+55 trang sau cập nhật mục lục bằng Microsoft Word, 8 chương, 14 hình, 23 bảng,
+12 tài liệu tham khảo; không có trang trắng/lỗi field trong lượt kiểm tra cuối.
+Có hướng dẫn sử dụng, phân tích IAM/LDAP/JCL/quyền/QR/bảo mật, ma trận kiểm thử,
+giới hạn nghiệm thu và phụ lục bản đồ mã nguồn/demo/danh mục bằng chứng.
+Thông tin người dùng xác nhận: GVHD Đinh Huỳnh Tuệ Tuệ, ngành CNTT, chuyên ngành
+An ninh mạng. Sinh viên/lớp/MSSV lấy từ báo cáo tuần 8–9. Không thêm học vị/chữ ký.
+
+Nguồn mẫu: trang Biểu mẫu ĐACN Khoa CNTT HUTECH (14576371), attachment 41411
+trả HTTP 403 nên CHƯA đối chiếu được mẫu cuốn gốc. Đã nêu giới hạn định dạng
+ở Phụ lục D; không tuyên bố khớp hoàn toàn mẫu chính thức. Bố cục A4/TNR13,
+lề trái 3/phải 2/trên dưới 2.5 cm, giãn 1.3 là lựa chọn biên soạn.
+
+Chụp mới form login localhost bằng browser sạch, không gửi credential.
+Ảnh UI còn lại từ test cô lập/historical được ghi nhãn đúng; không dùng ảnh đó
+khẳng định Safari/camera/SSO/LDAP thật đạt. word/minh_chung/tong_ket chứa bản sao
+ảnh, hash/source/scope manifest và log tóm tắt. Scripts dựng/kiểm tra nằm ở
+word/build_final_report.py, capture_final.cjs, validate_final_report.ps1.
+Lượt này chỉ viết báo cáo và đọc/chụp form, không sửa ứng dụng hoặc dữ liệu.
+Word cập nhật/lưu/render trang thành công. Xuất PDF chậm qua COM nhưng cuối cùng
+SaveAs2 đã hoàn tất; có bản PDF cùng tên cạnh DOCX, kiểm tra header/EOF và số trang.
+
+## 14/12/2026 — Hoàn tất triển khai localhost sau migration
+
+Theo yêu cầu tiếp tục của người dùng, đã xác minh database thật sau migration:
+số dòng staff/attendance/events bằng bản ghi trước migration, integrity_check OK,
+foreign_key_check không có lỗi. Không chạy lại migration hoặc reset dữ liệu.
+
+Đã chạy start_shared.ps1 -InterfaceAlias Wi-Fi -ChangeNetwork -TrustCertificate;
+5 container Copy-Dev khởi động, build Vite production PASS vào
+.runtime/copy-dev-lan-build. Không thay chính sách phiên/MFA, không bật firewall.
+Địa chỉ hiện tại https://10.0.108.175:15443; http://localhost:15175 chuyển đến đó.
+Kiểm tra tích hợp thật: trang HTTP 200, index và assets khớp từng byte với build,
+/health và /ready HTTP 200, xác minh TLS bằng CA dự án, không bỏ kiểm tra chứng chỉ.
+
+Các suite đã đạt trong đợt này được giữ làm căn cứ, không chạy lại khi không đổi
+source: hồi quy 115/115; nhóm week5-10 + governance-control 43/43 (đã bao gồm
+4 bài governance-control, không cộng trùng); các browser test dùng dữ liệu giả lập.
+Chưa kiểm thử camera iPhone, chấm công hai thiết bị/SSO đầy đủ hoặc phục hồi backup
+thật. Đổi mạng có thể cần đăng nhập lại; máy phụ cần tin cậy CA và cấu hình firewall.
+Blocker Auto Review ở lượt trước đã được gỡ qua luồng nâng quyền hợp lệ.
+
+## 14/12/2026 — Mở rộng quản trị theo yêu cầu, không kiểm thử
+
+User yêu cầu làm các mục đề xuất nhưng KHÔNG kiểm thử. Đã chỉnh source, chưa chạy
+test, build, migration, sao lưu, checkpoint hoặc deploy; không đổi account/realm/MFA
+hay database vận hành. Không xem việc đọc diff/source là bằng chứng chức năng đạt.
+
+Module mới backend/governance-control.js và shared/ControlCenter.jsx: công việc gắn
+review/incident/lifecycle, người phụ trách/hạn/version, kiểm tra điều kiện đóng,
+nhắc quá hạn mỗi ngày qua timer server 60s; đối soát trạng thái local/Keycloak/LDAP;
+checklist nghỉ việc; khôi phục thiết bị cho non-admin có xác minh và thu hồi khóa cũ.
+Nhiệm vụ admin tối đa 8h giới hạn quyền thao tác của admin hiện có (không mở rộng
+realm role), duyệt độc lập, OTP 5 phút; không cho kết hợp personnel/access. Read scope
+vẫn theo vai trò cũ. Admin đã chuyển sang giới hạn không tự trở lại toàn quyền khi hết
+hạn; cần giữ admin toàn quyền độc lập. Không thay chính sách MFA của Keycloak.
+
+Vòng đời chặn tự duyệt cả backend/operator LDAP, nghỉ việc thu hồi thiết bị; rà soát
+chặn tự đánh giá, mở lại task khi kết luận đổi. Client/server mã chống lặp cho mutation,
+không tự retry kết quả chưa rõ. UI mobile bottom-nav, lazy Workspace/Security/Devices,
+biên nhận QR có tài khoản và giờ server; vẫn bỏ GPS/khoảng cách theo chỉ thị trước.
+
+Audit-integrity nối SHA256 cho events mới trong transaction, pin retention; CLI
+audit_checkpoint.cjs ký/đối chiếu với khóa ngoài backend. Chưa có checkpoint thực.
+backup_copy_dev.py tạo gói SQLite/PostgreSQL IAM+audit/LDAP mã hóa age; script đăng ký
+lịch Windows chỉ chạy khi operator gọi rõ. Không tự xóa backup cũ; snapshot per-service,
+chưa phục hồi kiểm chứng. Cần công cụ age/public recipient, khóa checkpoint và cấu hình
+vận hành ngoài repo. Hướng dẫn/giới hạn: docs/VAN_HANH_QUAN_TRI_NANG_CAO.md.
+
+Migration Copy-Dev bổ sung bảng control/audit, chưa áp dụng. Các API control trả lỗi
+migration nếu chưa có schema. Chưa có bằng chứng iPhone, SSO, phân quyền mới hay
+khôi phục/sao lưu thật; phải báo rõ trạng thái này khi bàn giao.
+
+## 14/12/2026 — Kiểm thử, build và migration theo yêu cầu tiếp tục
+
+Người dùng yêu cầu kiểm thử, build, migration và deploy localhost. Kiểm thử cô lập
+phần mới: governance-control 4/4 PASS (phân quyền, phê duyệt độc lập, nhiệm vụ
+xung đột, mã chống lặp, hoàn tất rà soát/version, nhắc hạn, phát hiện sửa event);
+Chrome Control Center PASS ở 320/390/768/1440; governance-mobile PASS 3 view/4
+kích thước; app-spaces PASS hai khu vực và hai theme; nhóm week5-10 và governance-control 43/43 PASS.
+Nhóm hồi quy gồm 115/115 PASS sau cập nhật fixture/schema migration. Lượt chạy đầu
+trước khi sửa fixture có 6 lỗi lifecycle do test cũ tự duyệt; đã cập nhật fixture
+dùng admin độc lập và lượt sau đạt 43/43. Build Vite PASS; main JS 345.29 kB và các
+phân hệ được tách chunk.
+
+Đã dừng đúng tiến trình backend/gateway đã ghi trong Copy-Dev, tạo SQLite backup
+trong thư mục riêng, xác minh deployment ID/realm và integrity_check trước sửa.
+Migration báo PASS, chỉ áp dụng governance_control và audit_integrity. Script Python
+đọc lại số dòng/FK sau migration bị sandbox từ chối mở SQLite; chưa khẳng định phép
+đọc bổ sung đó đạt. Suite migration cô lập nằm trong 115/115 PASS.
+
+Deploy localhost chưa hoàn tất: Docker Engine pipe desktop-linux trả permission
+denied; toàn bộ 15175/15443/13001/18080 đang đóng, không có dịch vụ localhost mới.
+Lượt thử nâng quyền kế tiếp bị Auto Review từ chối do giới hạn sử dụng, không phải
+phán định an toàn; không thử vòng qua. Wi-Fi hiện 10.0.108.175; deploy sau cần
+-ChangeNetwork và có thể yêu cầu đăng nhập lại. Không bật firewall.
+
+## 12/12/2026 — Giao diện quản trị và di động, triển khai localhost
+
+Theo yêu cầu mới, đã bổ sung CSS bố cục danh sách cảnh báo Security (trước đó
+nút dùng kiểu mặc định); chuyển bảng governance thành thẻ có nhãn ở màn hình
+nhỏ; cải thiện khoảng cách, kích thước chạm, form và hộp thoại trên di động.
+Vòng đời danh tính, ma trận quyền và rà soát có thẻ hướng dẫn nghiệp vụ được
+ghi rõ là minh họa, không phải dữ liệu vận hành. Rà soát tự chọn đợt gần nhất.
+Không seed tài khoản/quyền, không sửa chính sách IAM hay reset dữ liệu.
+
+Kiểm thử cô lập: unified-access 4/4 PASS; governance-mobile-browser PASS cho
+3 màn hình ở 320/390/768/1440 px; app-spaces-browser PASS hai khu vực và hai
+theme, tương phản >=4.5, mobile 320/390. Browser dùng API/dữ liệu giả lập,
+không phải nghiệm thu nghiệp vụ IAM live hoặc Safari iPhone thật. Ảnh kiểm tra
+ở .runtime/governance-mobile. Hướng dẫn trạng thái trống dùng children của Empty.
+
+Đã chạy start_shared.ps1 -InterfaceAlias Wi-Fi theo quyền triển khai người dùng
+đã cấp. Build production PASS (còn cảnh báo bundle JS >500 kB); backend/gateway
+khởi động, Docker và DB giữ nguyên. Localhost15175 chuyển tới
+https://10.0.222.243:15443; trang chủ, /health và /ready đều HTTP200 qua kiểm tra
+TLS bằng CA nội bộ. Chưa kiểm chứng truy cập máy phụ hoặc thao tác IAM thật.
+
+## 12/12/2026 — Khởi động localhost theo yêu cầu
+
+User yêu cầu chạy localhost. Đã chạy start_shared -InterfaceAlias Wi-Fi
+-ChangeNetwork -TrustCertificate; origin hiện tại https://10.0.222.243:15443.
+PID record cũ bị tái sử dụng; xác minh không còn Node khớp start ticks và cổng
+13001/15175/15443 trống, lưu processes.json cũ thành processes-stale-*.json trong
+thư mục riêng rồi chạy lại. Không dừng tiến trình lạ, không reset dữ liệu.
+Docker5 dịch vụ đã start; Keycloak recreate cho origin mới; build mới đã triển khai
+vào .runtime/copy-dev-lan-build, backend/gateway chạy. CA đã có trong user trust.
+Kiểm tra urllib với CA thật: localhost15175 redirect tới origin mới HTTP200,
+/health200 và /ready200. Chưa kiểm tra đăng nhập/chấm công thật hoặc máy phụ;
+không cập nhật firewall trong lượt này. Người dùng cần đăng nhập lại khi đổi origin.
+
+## 12/12/2026 — Kiểm thử QR/chức năng mới và sửa lỗi
+
+User yêu cầu tự kiểm thử, sửa và cải tiến phù hợp. 122/122 ca Node trên14 tệp PASS,
+3 suite Chrome PASS (camera mới, security-live, app-spaces), Vite build PASS.
+Chi tiết docs/KIEM_THU_QR_2026_12_12.md, log .runtime/validation-20261212.
+4 test enrollment ban đầu fail vì thiếu localStorage fixture; đã bổ sung, không
+nới production. Thêm camera-browser.cjs kiểm tra React thực với media giả lập:
+late-stream cleanup/denied/pagehide/unmount/no-GPS/mobile320/390.
+Sửa Workspace không tự tạo lượt ra/vào sau QR used; chỉ expired mới làm mới cùng
+action. Chặn kết quả issue QR về muộn sau đổi sequence/session. Camera đổi thông báo
+đọc xong để không treo “đang xác thực”. Cảnh báo đổi IP sửa reason/path audit query
+về CHECK_IN/CHECK_OUT thật; test xác nhận cảnh báo không chặn QR.
+Giữ no-distance/no-GPS cho QR. Không dùng DB/tài khoản vận hành làm fixture, không
+deploy/commit/push; chưa kiểm tra iPhone/camera/LDAP/SSO thật. Build warning >500kB.
+
+## 07/12/2026 — Hoàn tất UI QR không giới hạn khoảng cách
+
+Tiếp tục yêu cầu bỏ khoảng cách: sửa các chuỗi camera còn yêu cầu vị trí, bỏ nút
+retry GPS khỏi scanner, ẩn AttendanceLocation của luồng cũ khi CopyDev QR bật.
+Lỗi thiếu context phát hành chuyển sang ATTENDANCE_QR_INVALID, không đòi vị trí.
+Build cô lập .runtime/qr-no-distance-build PASS. Kiểm thử QR9 và enrollment30
+kiểm tra không GPS/sai số lớn/xa vẫn ghi đúng một lần, giữ khóa chính và chống replay.
+Không deploy, commit hoặc thay dữ liệu vận hành; cần chạy start_shared để áp dụng.
+
+## 06/12/2026 — Bỏ điều kiện khoảng cách cho QR theo chỉ thị mới
+
+User: “bỏ khoảng cách giới hạn trước đi quét đc là ok”. Luồng attendance-qr đã bỏ
+đối chiếu GPS hai máy/site và không dùng IP thay đổi để chuyển review (vẫn cảnh báo).
+Frontend phát/quét QR gửi location:null, không xin/chờ GPS; chữ ký vẫn bao gồm trường
+location để tương thích, dữ liệu ký bị sửa vẫn bị chặn. Không đổi attendance-proof
+cũ hoặc chính sách địa điểm của luồng khác. Giữ primary key, JWT/account/session,
+thứ tự vào/ra, QR60s và one-use. Không xác nhận có mặt tại địa điểm từ QR nữa.
+Không migration; context QR mới lưu tọa độ null, schema sẵn có cho phép. UI camera
+nêu không yêu cầu vị trí/khoảng cách, bỏ cảnh báo sai số máy tính.
+39 tests PASS (QR9, enrollments30): HTTP hai phiên không GPS/sai số500m/vị trí xa
+đều ghi một lần với khóa chính, replay bị từ chối; kiểm thử khác vẫn đạt.
+Build .runtime/qr-no-distance-build PASS (warning main chunk>500kB).
+Chưa deploy hoặc thử iPhone thật; không reset/ghi database vận hành.
+
+## 06/12/2026 — Đối chiếu MANUAL_REVIEW và sửa lấy mẫu vị trí
+
+User yêu cầu tự kiểm thử/sửa đầy đủ sau ảnh QR trả MANUAL_REVIEW. Đọc SQLite thật
+read-only, lọc đúng requestId user gửi: event CHECK_IN_MANUAL_REVIEW HTTP202 lúc
+04:40:29Z. Không còn QR context tương ứng (issue xóa QR hết hạn), không kết luận
+nguyên nhân cụ thể là GPS hay IP từ ảnh. Không in token, IP hoặc tọa độ.
+Sửa currentPosition dùng watchPosition tối đa10s lấy mẫu tốt nhất còn mới, kết thúc
+sớm khi accuracy<=10m, dừng watch; quyền bị từ chối vẫn báo lỗi. Không hạ điều kiện
+100m đối chiếu hai máy hoặc chính sách site10m. Backend trả reviewReasons và sai số
+hai máy/khoảng cách (không tọa độ) trong HTTP202. UI dịch lý do, cảnh báo sai số nguồn
+>=100m, giữ thông báo review đến khi đóng; PC dừng tự cấp QR khi thấy state review.
+Kiểm thử50/50 PASS: device-identity6, attendance-scan5, device-enrollments27,
+attendance-qr9, camera-qr3. Ca HTTP mới đăng ký/liên kết/chọn chính, desktop cấp QR,
+phone ký: nguồn500m trả202 có lý do/không ghi công, mã dùng lại bị chặn; nguồn5m
+cấp mới trả201 ghi đúng một bản ghi và chặn replay. Tất cả fixture cô lập (JWT/crypto
+thật, dữ liệu giả), không dùng account vận hành. Build riêng QR location review.
+Chưa thử GPS/Safari/iPhone thật, chưa deploy, không thay dữ liệu/Keycloak/quyền.
+
+## 06/12/2026 — Camera QR trong trang chấm công đã đăng nhập
+
+Theo yêu cầu dùng điện thoại đã đăng nhập để quét QR trên PC, thêm AttendanceCamera
+vào Workspace/Chấm công (CopyDev QR). Camera sau được ưu tiên, video playsInline,
+khung giới hạn mobile; xin camera khi bấm mở, không thu âm/upload ảnh. jsqr 1.4.0
+pin trong package/lock, tải động khi mở camera; không phụ thuộc BarcodeDetector.
+Chỉ nhận URL HTTPS cùng origin /attendance-scan#q=<43 ký tự>, không điều hướng theo
+QR, không nhận QR enrollment/link ngoài. Tắt tracks khi đọc mã, đóng, unmount,
+ẩn trang hoặc pagehide; stream về muộn sau đóng cũng bị dừng.
+Token vào confirmCurrentQr/signAttendanceQr hiện có; giữ khóa chính, cùng owner,
+session, chữ ký vị trí, hạn QR/one-use; không thu MAC hay coi cùng IP là bằng chứng
+có mặt. PC và điện thoại cần đăng nhập cùng tài khoản, vị trí trên cả hai máy.
+12 test cô lập PASS: 3 camera (decoder thật với raster QR sinh tại chỗ, lọc URL,
+stop tracks), 9 backend QR. Build .runtime/camera-qr-build PASS, jsQR chunk riêng;
+còn warning main bundle >500 kB. Chưa kiểm tra camera/iOS thật hoặc luồng 2 máy thật.
+Không deploy, không thay database/IAM/quyền. Tài liệu decoder: github.com/cozmo/jsQR.
+
+## 06/12/2026 — Trùng thiết bị Safari và lỗi vị trí
+
+Ảnh mới xác định DEVICE_IDENTITY_DUPLICATE; hai bản ghi REVOKED nhưng bản ghi
+Iphone vẫn LINKED/primary. Không có bằng chứng thao tác revoke trên bản ghi này
+thất bại. Test cô lập xác nhận thu hồi device giải phóng identity, giữ audit/history.
+UI đã phân biệt thu hồi khóa với thu hồi thiết bị, không gắn nhãn thiết bị phụ cho
+REVOKED; đóng form và đọc lại danh sách khi đăng ký bị trùng. Không tự thu hồi thay user.
+Scanner dùng chung currentPosition, phân biệt permission denied/timeout/unavailable,
+thêm nút thử lại riêng lỗi vị trí trước gửi chấm công; vẫn kiểm tra hạn QR và ký.
+13 ca cô lập PASS (4 identity/location, 9 QR/policy gồm revoke rồi dùng lại identity).
+Build mặc định bị sandbox spawn EPERM; chạy lại với quyền phù hợp PASS vào
+.runtime/device-feedback-build (còn cảnh báo bundle >500 kB).
+Chưa kiểm tra iPhone thật, chưa deploy, không ghi dữ liệu đang vận hành.
+
+## 06/12/2026 — Chẩn đoán liên kết thiết bị Safari
+
+Người dùng báo Safari iPhone không hoàn tất đăng ký/liên kết sau đồng ý; chỉ cung cấp
+“lỗi device”, chưa có mã đầy đủ nên chưa xác định nguyên nhân trên máy thật.
+Theo output người dùng gửi, migration device_policy đã PASS; restart trước đó bị
+Access denied khi dừng Node, chưa có xác nhận restart thành công.
+Đã bổ sung secureDeviceId dùng getRandomValues khi thiếu randomUUID (vẫn UUID v4),
+kiểm tra định danh web lưu/đọc lại, phân loại lỗi HTTPS/storage và hiển thị mã lỗi,
+requestId đã lọc trong thông báo thiết bị; không hiển thị raw error/payload.
+tests/device-identity.test.mjs: 3/3 PASS cô lập. Node --test bị spawn EPERM nên chạy
+trực tiếp file test bằng Node. Chưa thử trên Safari/iPhone thật, chưa deploy.
+Không thay database, Keycloak, tài khoản hoặc quyền trong lượt sửa này.
+
+## 06/12/2026 — Phân biệt giao diện Workspace và Security
+
+Theo yêu cầu tăng khác biệt màu sắc/bố cục, đã thêm shared/spaces.css và cập nhật
+Frame/Appearance. Nhận diện theo app đang mở, không dựa vào role admin: Workspace
+xanh lá ấm, nền sáng dịu, thẻ bo mềm; Security navy/lam, khối tổng quan xanh đậm,
+thẻ số liệu viền trên, bảng và menu rõ nét. Thêm nhãn app kèm biểu tượng ở header,
+thẻ chuyển ứng dụng có màu riêng, giữ màu đỏ/cảnh báo theo mức độ. Link logo trong
+Unified đi về tổng quan đúng khu vực. data-role vẫn tồn tại nhưng bảng màu cũ
+admin tím không còn ghi đè màu của hai app. Giao diện sáng/tối dùng lựa chọn cũ.
+
+Mobile <=600px dùng header hai hàng, không ẩn chức năng đăng xuất/refresh/chuyển
+app; đã sửa tràn ở 320px. Dialog/menu mobile, dark cards và skip-link có màu chữ
+rõ hơn. Không thay backend, IAM, quyền hoặc dữ liệu vận hành.
+
+tests/app-spaces-browser.cjs: Frame/StatCard/DataTable thực với dữ liệu giả lập,
+hai khu vực x hai theme PASS; một shell khi chuyển app; menu mobile và hộp chọn
+app mở/đóng; không tràn trang/header ở 320/390px; 12 mẫu tương phản nhãn app/nút
+chính/menu active >=4.5:1. Đây không phải chứng nhận WCAG toàn bộ ứng dụng.
+Ảnh và contrast.json ở .runtime/app-spaces; build .runtime/app-spaces-build PASS,
+còn cảnh báo JS >500kB. Đã xem ảnh để sửa chữ/link dark mode và cắt khung capture.
+Không deploy/commit/push, không cập nhật Word trong yêu cầu giao diện này.
+
+Một lượt auto-review từ chối test do chỉ thị bỏ test cũ; đã cung cấp nguyên văn
+chỉ thị mới “kiểm thử nội dung và làm báo cáo tuần 9 word” để đánh giá lại, sau đó
+được phép chạy đúng test cô lập, không lách bằng lệnh khác.
+
+## 05/12/2026 — Bổ sung toàn bộ nhóm thay đổi vào Word tuần 9
+
+Theo phản hồi báo cáo thiếu nội dung, đã mở rộng chính file
+word/baocaotuan9_leminhnhat_nguyenminhtuan.docx; giữ tám câu hỏi mẫu và bốn ảnh,
+bổ sung 12 mục chi tiết: login local/Origin, phiên/trust, QR/thiết bị/nhiều lượt,
+vị trí, avatar, LDAP, quản trị nhân viên, phát hiện quyền, ứng phó thủ công, LAN,
+giao diện/native app và triển khai/nghiệm thu. Có bảng tổng hợp trạng thái và
+nguồn đọc code, lệnh vận hành, ranh giới quyền và những phần chưa thực hiện.
+Đối chiếu PROJECT_CONTEXT, tài liệu LAN/LDAP, nguồn directory/avatar/operations/
+attendance-sessions. Phân biệt lịch sử triển khai/kiểm thử cũ với 64 ca Node,
+8 kiểm tra Java, hai suite trình duyệt của lượt trước; không chạy lại runtime/test.
+Script chi tiết mới word/week9_changes.py được gọi từ build_week9.py; bản trước
+được sao lưu riêng .runtime/week9/report-before-expansion-*.docx. Kiểm tra ZIP,
+python-docx, đủ 12 mục và 4 ảnh đạt; khoảng 6.600 từ, 17 bảng. Không thử lại Word
+COM vì lượt trước bị treo; chưa có xác nhận render/phân trang. Không deploy/commit.
+
+## 05/12/2026 — Kiểm thử được cho phép trở lại; báo cáo tuần 9
+
+Chỉ thị mới: “kiểm thử nội dung và làm báo cáo tuần 9 word”, thay thế yêu cầu bỏ
+qua test trước đó. Đã chạy tám tệp Node liên quan QR/thiết bị/phiên/cảnh báo:
+64/64 PASS, 0 FAIL/SKIP; Java BrowserTrust 8 kiểm tra PASS; hai bộ Chrome cô lập
+security-live-browser và week9-ui PASS, có ảnh mới. Không đăng nhập IAM thật,
+không ghi database vận hành hoặc deploy. Không dùng tài khoản thật làm fixture.
+
+Bổ sung hồi quy vào attendance-qr.test.js (thiết bị phụ, thay vị trí đã ký,
+cùng IP nhưng xa, sai số, hết hạn mẫu, đổi chính/xung đột, băm/consent/trùng ID).
+Cập nhật fixture device-enrollments.test.js theo payload identity/schema mới,
+native bridge giả lập và lựa chọn chính; thêm giới hạn ba thiết bị và chặn
+chọn thiết bị chưa liên kết/khác chủ. Lượt đầu 22 lỗi fixture, đã sửa, không
+nới lỏng production. tests/week9-ui.cjs kiểm tra chính/phụ, dark mode lưu lại,
+khung 390 px. Sửa helper chụp CDP capture_week8.cjs không cắt mép scrollbar.
+
+Đã tạo word/baocaotuan9_leminhnhat_nguyenminhtuan.docx theo mẫu tuần 8, đủ tám
+mục, 4 ảnh giả lập mới, phân biệt runtime lịch sử và kiểm thử thật trong lượt.
+Script tái tạo word/build_week9.py kiểm tra số liệu đầu vào trước khi ghi;
+minh chứng ở word/minh_chung/tuan9 gồm log đã chuẩn hóa UTF-8 và results.json.
+ZIP/OpenXML mở được bằng python-docx, đúng 4 ảnh. Word COM bị treo khi mở để
+phân trang, đã dừng lượt tự động; chưa xác nhận render Word/PDF, không có PDF
+tuần 9 được bàn giao. OTP/IAM/LDAP thật, GPS/điện
+thoại thật, 1 giờ/30 ngày và iOS chưa nghiệm thu. Không commit/push.
+
+## 05/12/2026 — Bổ sung App ID, thiết bị chính và giao diện; CHƯA triển khai
+
+Người dùng chọn Android ANDROID_ID/iOS IDFV và vị trí thay MAC; tiếp tục hoàn thiện,
+chưa kiểm thử. Đã bổ sung `backend/device-policy.js` và migration ba bảng riêng:
+device_profiles, attendance_primary_devices, attendance_qr_context. API giới hạn
+3 thiết bị chưa thu hồi, một thiết bị chính có khóa hoạt động; cả QR và đường
+attendance-proof cũ chặn thiết bị phụ. Chọn thiết bị chính có kiểm soát trạng thái
+cũ, hủy QR/proof chờ. App ID chỉ metadata băm SHA-256 và suffix, không phải chứng
+thực phần cứng. Hoàn tất liên kết gửi identity từ đúng máy giữ khóa và ghi cùng
+transaction; frontend/backend cần cập nhật đồng bộ vì payload API thay đổi.
+
+QR yêu cầu vị trí mới ở máy phát và máy xác nhận, đối chiếu 100 m có tính sai số,
+giữ điều kiện khu vực văn phòng nếu cấu hình. IP chỉ dấu hiệu mạng; chưa thu SSID,
+chưa tích hợp Beacon hoặc attestation. Xác nhận trên cùng máy không tự chứng minh
+có mặt tại văn phòng. Lỗi thiết bị phụ, vị trí và xung đột được ánh xạ cảnh báo.
+
+Thiết bị có công tắc cho phép ghi nhớ 30 ngày; backend cập nhật thuộc tính
+nhip.browser.remember.enabled và thu hồi trust khi tắt; BrowserTrust Java tôn
+trọng thuộc tính. `scripts/copy_dev_browser_preference.py --apply` được chuẩn bị
+nhưng CHƯA chạy. Mã theme rút gọn thanh địa chỉ `/login`, giữ OIDC/PKCE/form action.
+Appearance thêm sáng/tối/theo hệ thống và màu tím admin khác employee.
+
+Android WebView native bridge đã có APK ký nội bộ
+`.runtime/mobile-android/nhip-android.apk`, dùng CA công khai đóng gói, không bỏ
+TLS. Khóa ký trong .local riêng tư, không đưa vào báo cáo. Hỗ trợ nút xác nhận QR
+bằng khóa; chưa có scanner camera native. iOS có SwiftUI source, chưa tạo IPA,
+cần Xcode/macOS và signing. Web thường dùng UUID riêng, không giả danh native ID.
+
+Xác minh đợt này: frontend production build riêng `.runtime/device-policy-build`
+thành công sau sửa cuối (cảnh báo bundle ~602 kB); Node/Python syntax thành công;
+javac provider thành công vào `.runtime/device-policy-provider-classes`, KHÔNG
+ghi đè JAR đang mount. APK đã build/ký trước đó trong cùng đợt. Không chạy test
+nghiệp vụ/thiết bị thật, không deploy, không chạy migration hoặc sửa IAM runtime,
+không commit/push. Hướng dẫn và giới hạn ở
+`docs/LUONG_KEYCLOAK_THIET_BI_CANH_BAO.md`. Khi có chỉ thị triển khai mới phải sao
+lưu nhất quán, migrate Copy-Dev, đăng ký thuộc tính profile, build provider,
+restart đúng Keycloak Copy-Dev và cập nhật frontend/backend đồng bộ; không reset.
+
+## 05/12/2026 — Đã triển khai phiên 1 giờ và ghi nhớ trình duyệt
+
+Chỉ thị mới cho phép cập nhật ngay, tăng phiên lên 1 giờ và mật khẩu + trình duyệt
+đã nhớ thay cho nhập OTP mỗi lần. ĐÃ áp dụng Copy-Dev: LoA/pwd/otp maxAge=3600;
+SSO/client idle=max=3600, cả rememberMe cũng max=3600. Không tăng access-token TTL.
+Chính sách 30 phút/8 giờ ở mục ngày 04/12 bên dưới là lịch sử, đã bị thay thế.
+
+Provider Java nguồn keycloak/remembered-browser, biên dịch --release 21 với SDK từ
+container Keycloak26.8.0, artifact .runtime/remembered-browser/provider/nhip-browser.jar.
+Hai SPI: nhip-browser-trust ALTERNATIVE trước OTP trong conditional2FA;
+nhip-browser-remember REQUIRED cuối forms (sau OTP). Chỉ realm company-iam-copy-dev,
+client employee-portal, HTTPS và password execution SUCCESS mới dùng được trust.
+OTP thật SUCCESS + checkbox opt-in mới cấp cookie __Host-nhip_browser Secure/HttpOnly/
+SameSite=Lax, 30 ngày; random256bit chỉ giữ hash ở credential nhip-trusted-browser.
+Ràng buộc user/origin/fingerprint credential password+OTP, không gia hạn trust khi dùng,
+tối đa10 credential/user. Không coi IP hoặc user attribute là bằng chứng. Backend chỉ
+chấp nhận amr nhip-browser từ signed token Copy-Dev employee-portal, vẫn yêu cầu pwd/acr2,
+OTP đã cấu hình, tài khoản và phiên còn hoạt động. Không giả mạo amr=otp cho browser.
+LDAP đổi password bên ngoài không có local password fingerprint; password vẫn phải
+được xác minh lại khi đăng nhập. Thu hồi trust bằng admin ứng dụng khi cần containment.
+
+Màn OTP theme có lựa chọn ghi nhớ (không chọn sẵn). Devices có nút bỏ ghi nhớ tất cả
+qua POST /api/me/remembered-browsers/revoke (đích lấy từ principal). Admin revoke/disable/
+require-mfa và recovery xóa browser credential; đổi password/OTP local làm fingerprint
+không khớp. MFA recovery cho người khác vẫn yêu cầu amr otp và auth_time mới.
+scripts/build_remembered_browser.ps1 build; copy_dev_remembered_browser.py --apply
+thêm execution, sao lưu metadata flow có ACL. LAN prepare/move giữ mount provider,
+launcher tự build nếu thiếu artifact. Thư viện SDK lấy từ container, không lấy jar lạ.
+
+Triển khai trên https://10.0.203.172:15443 (localhost15175 chuyển tiếp). Recreate riêng
+Keycloak để nạp provider rồi chạy launcher, không reset tài khoản/roles/DB/volumes.
+Build giao diện thành công (index-4gY6lgLz.js), backend/gateway đã khởi động lại sau
+thay đổi cuối; đọc trạng thái / và /health trả200, flow được postcheck. Cần đăng nhập
+lại một lần để nhận TTL mới và chọn checkbox ghi nhớ. Chưa xác nhận OTP/password-only
+end-to-end hoặc chờ đủ1giờ bằng tài khoản thật. Không tuyên bố đã nghiệm thu các luồng đó.
+
+Đã chạy 8 kiểm tra Java cô lập cho proof hợp lệ/giả/thu hồi/khác account/đổi OTP/origin/
+hết hạn/malformed; cú pháp Python/JS và build đạt. Node test ban đầu lỗi sandbox;
+yêu cầu escalation chạy test bị auto-review TỪ CHỐI vì user từng yêu cầu bỏ kiểm thử.
+Không retry hoặc lách chặn. Cần user cho phép mới chạy thêm test/browsers.
+Nguồn SPI: https://github.com/keycloak/keycloak/tree/26.8.0/services/src/main/java/org/keycloak/authentication
+
+## 04/12/2026 — Giảm hỏi lại OTP và gián đoạn phiên
+
+Yêu cầu mới: ghi nhớ xác thực khoảng 30 phút, tránh tự đăng xuất liên tục.
+Mã nguồn chính sách LoA2/AMR cũ là 300 giây; đổi thành 1800 giây. Thêm
+scripts/copy_dev_session_policy.py (mặc định chỉ đọc, --apply mới ghi), kiểm đúng
+realm/client/flow và giữ nguyên yêu cầu OTP, ACR/AMR, PKCE, thời hạn access token.
+Chính sách dự kiến: SSO/client idle 1800 giây, max 28800 giây; không ép đăng xuất mỗi
+30 phút. Cấu hình AMR bị che không được sao chép ngược vào PUT. Snapshot chỉ chứa
+chính sách phiên không nhạy cảm, có ACL; không có rollback tự động khi apply dở dang.
+Launcher thêm -ApplySessionPolicy để áp dụng một lần khi người dùng khởi động;
+docs/CHAY_CHUNG_MANG_NOI_BO.md có lệnh và giới hạn.
+
+Frontend: bước nâng mức xác thực gửi acrValues=2/maxAge=1800 thay prompt=login;
+monitor và API GET thử refresh một lần cho INVALID_TOKEN, không tự gửi lại mutation.
+Lỗi refresh tạm thời khi IAM vẫn authenticated trả 503 thay vì chốt đăng xuất.
+Monitor giữ token lúc yêu cầu hoàn tất MFA; vẫn chặn truy cập cho đến khi xác thực đạt.
+Khóa tài khoản/phiên bị thu hồi vẫn được kiểm tra; không đổi endpoint bảo mật.
+
+Build .runtime/session-ux-build thành công, kiểm cú pháp Python và diff whitespace đạt.
+Chưa chạy test nghiệp vụ hay trình duyệt; chưa áp dụng IAM hoặc deploy frontend.
+Lệnh đọc listener không thấy cổng IAM/gateway; không tự khởi động Docker trong lượt này.
+Nguồn chính sách: https://www.keycloak.org/docs/latest/server_admin/#_step-up-authentication
+
+## 04/12/2026 — Kiểm thử lại và hoàn thiện báo cáo Word tuần 8
+
+Theo yêu cầu mới, đã kiểm thử, chụp ảnh và bổ sung hướng dẫn triển khai vào
+`word/baocaotuan8_leminhnhat_nguyenminhtuan.docx`. Giữ thông tin sinh viên/mẫu 8 câu hỏi.
+Bản kiểm tra Word có 44 trang, 36 ảnh (34 ảnh mới từ mã nguồn với dữ liệu giả lập,
+2 ảnh lịch sử ngày 02/12 về form đăng nhập và số liệu chỉ đọc). Không gán bằng chứng
+cô lập thành OTP/LDAP/chấm công thật. Minh chứng tại `word/minh_chung/tuan8/kiem_thu_20261204`.
+
+Phát hiện và sửa lỗi thật: `web-unified/src/App.jsx` dùng trùng key profile.id cho
+DeviceRegistryPage/PhoneEnrollment và SecurityLive cùng cấp. Khi đổi sang Bảng công,
+React giữ DOM Thiết bị cũ, tạo hai shell/menu. Đổi key SecurityLive thành
+`security-live:` + profile.id; test Chrome bốn vai trò xác nhận chỉ còn một shell.
+Sửa root được phép của `deploy/copy-dev/vite-config.mjs` từ D:/ZeroTrust - Copy sang
+D:/IAM-ZeroTrust, giữ kiểm symlink. Không thay users/roles/MFA hoặc dữ liệu thật.
+
+Kết quả mới: Backend 456/456, frontend 133/133, device-render 6/6 PASS;
+unified-browser (bốn vai trò), security-live-browser, avatar-upload-browser,
+attendance scanner render PASS. Build cô lập PASS, còn cảnh báo bundle >500 kB.
+Fixture bootstrap bổ sung schema QR/sessions trong transaction; test monitor giữ
+ngưỡng hai lỗi liên tiếp; test LDAP xác nhận không mở khóa IAM bên ngoài, chỉ phục hồi
+khóa do ứng dụng với nguồn active. Fixture browser cập nhật cờ QR, avatar/feed và
+probe quyền; không nới production auth. Driver sẵn có qua PLAYWRIGHT_DRIVER_PATH.
+
+Runner `word/verify_week8.py`; chụp QR `node word/capture_week8.cjs --isolated`;
+tạo bản báo cáo hiện hành `python -B word/complete_week8.py` (build_week8.py là nội dung
+gốc lịch sử, helper dùng lại). `word/validate_week8.ps1` kiểm Word chỉ đọc, ảnh render
+và JSON tại `.runtime/week8-word-validation`. Báo cáo cũ được backup trong .runtime.
+
+Kiểm tra listener lần này không thấy 15175/15443/13001/18080. Chưa chạy launcher,
+chưa mở firewall hay nghiệm thu hai máy/OTP/LDAP thật; tài liệu mô tả cách triển khai,
+không phải xác nhận triển khai đã thành công. Bản sửa mới CHƯA deploy/commit/push.
+Giữ nguyên index/thay đổi có sẵn; không reset DB/volume hoặc chạy repair --apply.
+
+## 03/12/2026 — Đóng nội dung Thiết bị của tôi khi đổi thao tác
+
+Người dùng xác nhận cả QR/form và nội dung khi chuyển mục đều bị giữ lại.
+Devices.jsx chuyển sang một thao tác đang mở duy nhất; form đăng ký có nút mở/đóng,
+đóng sau khi lưu. QR tự ẩn khi hết hạn hoặc danh sách thiết bị cho biết đã liên kết/
+không còn pending (đọc mỗi 2,5 giây chỉ lúc QR đang mở). Dừng theo dõi khi đóng/rời
+trang; chặn phản hồi cấp QR muộn mở lại giao diện sau khi rời trang.
+Frame đóng hộp thoại khi đổi mục/ứng dụng; liên kết chọn ứng dụng tự đóng hộp chọn.
+UnifiedApp cập nhật route ngay khi bấm menu và nghe popstate; AuthGate phát hashchange
+sau khi khôi phục route bằng replaceState để nội dung theo đúng URL.
+
+Đã build thành công vào .runtime/device-ui-build (cảnh báo bundle >500 kB).
+CHƯA chạy kiểm thử hoặc xác minh bằng trình duyệt theo yêu cầu bỏ kiểm thử.
+ĐÃ deploy sau chỉ thị mới “đưa lên”: chép assets trước, rồi index.html vào
+.runtime/copy-dev-lan-build. Giữ assets cũ và sao lưu index trong
+.runtime/device-ui-backup-*; đối chiếu hash index nguồn/đích trùng khớp.
+Gateway đọc file tĩnh trực tiếp, không cần khởi động lại. Không thay tài khoản,
+roles/MFA hay dữ liệu nghiệp vụ. Chưa xác minh thao tác bằng trình duyệt.
+
+## 03/12/2026 — Sửa Origin rejected khi gửi form đăng nhập
+
+Đọc riêng header trang authorize qua HTTPS xác nhận Keycloak trả Referrer-Policy:
+no-referrer (HTTP200). Với POST form, chính sách này có thể làm Origin thành null,
+bị kiểm origin ở gateway từ chối. Đã ghi đè header phản hồi IAM thành strict-origin
+trong scripts/copy_dev_gateway.mjs: giữ origin thật, không gửi query đăng nhập trong
+Referer. Giữ nguyên kiểm exact Host/Origin và từ chối null/nguồn lạ. Không đổi tài khoản,
+realm hoặc MFA. Cần mở lại trang gốc để lấy form với header mới; không gửi lại form cũ.
+Chưa chạy đăng nhập/OTP hay kiểm thử nghiệp vụ theo yêu cầu trước đó.
+Nguồn kỹ thuật: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy
+
+## 03/12/2026 — Triển khai dùng chung mạng và ứng phó LDAP
+
+Chỉ thị mới cho phép triển khai LAN, một máy Docker, máy phụ dùng trình duyệt;
+không có DNS/chứng chỉ nên chọn CA nội bộ. Chỉ thị cuối yêu cầu chưa kiểm thử:
+lượt launcher/move không chạy test; chỉ build, khởi động và đọc trạng thái tiến trình.
+
+Đã thêm scripts/copy_dev_lan.py, copy_dev_lan_move.py, start_shared.ps1,
+stop_shared.ps1, open_shared_firewall.ps1. Gateway có --lan, HTTPS15443, whitelist
+Host/Origin/subnet, TLS1.2+, API/IAM qua loopback; không mở IAM admin. Trên máy chính,
+localhost15175 là lối tắt chuyển sang HTTPS. Máy phụ phải dùng IP máy chính.
+Web/backend cho phép origin IPv4 RFC1918 HTTPS15443 có chọn tường minh.
+ChangeNetwork sao lưu, giữ CA, cấp lại leaf, cập nhật realm frontendUrl/client callback,
+issuer binding và env; không reset users/roles/MFA/database. Theme mount chỉ đọc.
+
+Runtime hiện tại: Wi-Fi 10.0.170.39/16 (địa chỉ cũ 172.16.0.40/23 đã thay đổi).
+Origin https://10.0.170.39:15443; backend env .local/copy-dev/lan/backend.env.
+Docker project/context zt-copy-dev/desktop-linux, giữ nguyên 5 container/volumes.
+Node PID + start ticks ở .local/copy-dev/lan/processes.json; không dùng PID lịch sử.
+Backend và gateway đã quan sát đang chạy, không có mã BOOTSTRAP lỗi trong log đã lọc.
+CA công khai deploy/copy-dev-lan/ca.crt; khóa chỉ trong .local/copy-dev/lan có ACL.
+CA đã tin ở CurrentUser máy chính. Máy phụ phải cài CA. Firewall CHƯA MỞ:
+phiên không có Windows Administrator; người dùng cần chạy open_shared_firewall.ps1
+trong PowerShell Run as administrator. Không tuyên bố máy thứ hai đã kết nối được.
+
+LD​​AP: trạng thái kiểm thêm enabled IAM; failed/partial tạo event/evidence và cảnh báo high.
+Điều khoản ZT-RESP-2 thêm revoke-devices qua admin action gắn sự cố: thu hồi registry/keys,
+hủy enrollment, thu hồi phiên, giữ PARTIAL nếu IAM lỗi. Mở lại LDAP chỉ cho nguồn active,
+mapping hợp lệ; có xử lý khóa do ứng dụng gây ra, không vượt nguồn disabled.
+Tài liệu docs/RA_SOAT_LDAP_BAO_MAT_VA_LAN.md và docs/CHAY_CHUNG_MANG_NOI_BO.md.
+
+Các test chạy TRƯỚC chỉ thị bỏ kiểm thử: response9, directory-errors14, security52,
+operations36, qr-lan-startup33, qr-lan-web16 PASS. Không gán kết quả đó cho sửa mới
+launcher/move/allowEnable. Chưa có nghiệm thu LDAP/OTP/chấm công hai máy thật.
+Không commit/push. Auto-review từng từ chối in raw log; chỉ đọc mã lỗi whitelist.
+
+## 03/12/2026 — Ảnh đại diện và rà soát danh bạ LDAP
+
+Yêu cầu mới: sửa tải ảnh/hồ sơ cho nhân viên và người điều hành, rà soát danh bạ LDAP.
+`shared/avatar.mjs` thêm prepareAvatar: JPG/PNG tối đa 8 MiB, 24 triệu pixel,
+8192 px mỗi chiều; đọc kích thước trước giải mã, thu nhỏ tối đa 384 px và xuất PNG
+dưới giới hạn Backend. Không gửi metadata gốc. Backend vẫn kiểm tra PNG/chủ sở hữu,
+revision và hạn mức. AvatarEditor xóa preview cũ nếu chọn file mới lỗi.
+OwnAvatarProvider được gắn theo profile.id trong UnifiedApp; ảnh đã lưu cập nhật ngay
+trên thanh tài khoản/sidebar, không dùng localStorage. Các vai trò có thể sửa ảnh và
+thông tin liên hệ của chính mình; không mở rộng quyền sửa danh tính/role/MFA.
+
+LDAP: tìm kiếm thêm email; hiện số hồ sơ chưa liên kết; báo dữ liệu cũ khi đọc lỗi;
+nhận job từ phản hồi 202 để theo dõi polling, khóa nút gửi khi pending/running,
+tự lùi trang khi danh sách giảm. Giữ READ_ONLY, liên kết được xác minh và đối chiếu
+quyền; không ghép tự động theo tên. Không chạy sync ghi vào môi trường thật.
+
+48/48 ca cô lập PASS: avatars 13, employee-profiles 15, directory-errors 12,
+directory-schedule 3, employee-profile client 5. Chrome với dữ liệu giả lập PASS
+trong tests/avatar-upload-browser.cjs: JPG/PNG lớn được thu nhỏ, Backend chấp nhận,
+SVG giả tên PNG bị từ chối. Build .runtime/avatar-directory-build thành công;
+Vite còn cảnh báo bundle lớn. Chưa triển khai, không commit/reset hoặc đổi tài khoản.
+
+Đọc SQLite Copy-Dev mode=ro: employee_avatars và employee_profiles đã tồn tại,
+3 hồ sơ LDAP active; 3 job gần nhất synced với error_count=0. Đây là trạng thái lưu,
+không phải kiểm chứng LDAP/Keycloak trực tiếp ở thời điểm hiện tại.
+
+Thao tác người dùng: Hồ sơ cá nhân → Chọn ảnh đại diện → xem trước → Cập nhật ảnh;
+thông tin liên hệ sửa ở mục Thông tin cá nhân. Admin vào Danh bạ LDAP, làm mới dữ liệu,
+xem cảnh báo liên kết và lịch sử trước khi chủ động Đồng bộ LDAP với lý do cụ thể.
+
+## 03/12/2026 — Cảnh báo bảo mật và ứng phó thủ công
+
+Chỉ thị: hoàn thành hướng dẫn Markdown, tập trung bảo mật/phát hiện vượt quyền,
+điều khoản và thao tác admin, cảnh báo đỏ góc phải khi admin online.
+Tài liệu: docs/HUONG_DAN_KIEM_THU_BAO_MAT_VA_PHAN_QUYEN.md, gồm 30 ca bảo mật,
+ma trận quyền, checklist nghiệp vụ và cách thu bằng chứng.
+
+Backend security-response.js thêm feed /api/security/live-alerts cho admin/auditor,
+policy ZT-RESP-1, mở rộng ánh xạ lỗi thành cảnh báo. Admin actions có liên kết
+incident/version/đồng ý điều khoản, kiểm tra bằng chứng nguồn, đúng chủ thể,
+lý do và bảo vệ admin. Action và lịch sử ghi cùng transaction; giữ PARTIAL,
+không tự đóng sự cố. Luồng quản trị tài khoản độc lập cũ vẫn giữ nguyên.
+
+SecurityLive.jsx/CSS polling 3 giây, high/critical đỏ góc phải, tối đa 3 thẻ/50 feed.
+Có báo mất kết nối, đối chiếu bằng chứng, điều khoản, ghi nhận điều tra, thu hồi phiên,
+khóa và yêu cầu MFA; nút xử lý cũng có trong chi tiết incident. Auditor chỉ đọc luồng này.
+shared/api.mjs phát lỗi được lọc status/code/requestId. App/routes dùng GET kiểm tra
+quyền khi mở route đã biết bị cấm, tạo bằng chứng 403 Backend; không coi route lạ là vượt quyền.
+
+135/135 ca cô lập PASS: 8 response, 52 security, 33 incidents, 36 operations,
+3 api-session, 1 security-notice, 2 route-probe. Log:
+.runtime/security-response-final-c0fff74d7a594d7e972cf2115dbb4265.
+Chrome synthetic PASS, ảnh có nhãn tại .runtime/security-response-validation.
+Build thành công tại .runtime/security-response-build, chưa thay .runtime/qr-fix-build.
+Không coi fixture là Keycloak thật, chưa chạy OTP/thao tác tài khoản thật.
+
+Chưa triển khai/chưa commit. Lần kiểm tra cuối không thấy listener 15175/13001,
+PID cũ cần xác minh lại. Không reset DB/volume hoặc đổi users/roles/MFA thật.
+Không chạy repair_security_dashboard. Feed SQLite polling chưa hợp nhất PostgreSQL/Python;
+tab nền/mạng gián đoạn có thể trễ. Stream/SLA/phê duyệt hai người là đề xuất.
+
+## 02/12/2026 — Báo cáo Word tuần 8
+
+Theo yêu cầu tổng hợp cùng mẫu cũ, đã tạo
+`word/baocaotuan8_leminhnhat_nguyenminhtuan.docx` từ mẫu `_Mẫu BC Tuần ĐACS_CN.docx`,
+giữ thông tin hai sinh viên, MSSV/lớp từ báo cáo tuần 7 và 8 câu hỏi báo cáo.
+Tài liệu 8 trang, 5 ảnh nhúng tại `word/minh_chung/tuan8/`.
+Ảnh form đăng nhập chụp trực tiếp local15175 (không nhập tài khoản/OTP); ảnh QR
+desktop/màn nhỏ dùng component thật với dữ liệu minh họa, có nhãn ngay trong ảnh;
+ảnh runtime là trang trình bày số liệu chỉ đọc, không giả dashboard ứng dụng;
+ảnh mã nguồn là trích đoạn attendance-confirm.mjs. Không chụp/lưu bí mật.
+Đọc lại hiện trạng: 6 local + 3 LDAP, 9 người dùng enabled, 3 binding active,
+LDAP READ_ONLY/NO_CACHE. Không chạy kiểm thử hay ghi công/CRUD trong lượt lập báo cáo.
+Microsoft Word mở file và phân trang đủ 8 trang, các chú thích nằm cùng trang ảnh.
+Script tái tạo: word/build_week8.py; chụp Chrome qua CDP: word/capture_week8.cjs;
+thu thập số liệu whitelist: word/read_week8_runtime.py. Không thay báo cáo cũ.
+
+## 02/12/2026 — QR vừa màn hình và đăng nhập cùng địa chỉ local
+
+Chỉ thị mới: thu gọn QR, xác nhận mã hiện tại bằng khóa thiết bị trên máy tính,
+form cùng địa chỉ local qua gateway; người dùng yêu cầu **bỏ qua kiểm thử**.
+Không chạy test hoặc đăng nhập/chấm công bằng tài khoản thật trong lượt này.
+
+Đã tách AttendanceQr.jsx/attendance-qr.css: SVG 224 px, co theo màn hình, xuống dòng.
+Nút “Xác nhận bằng khóa thiết bị” dùng khóa P-256 không xuất được trong IndexedDB;
+kiểm tra phiên, chủ sở hữu, thiết bị linked và hạn mã trước khi gửi chữ ký. Luồng
+mở QR cũng dùng chung attendance-confirm.mjs. Phân biệt đã ghi công, chờ duyệt và
+chưa rõ kết quả; không tự gửi lại khi lỗi mạng. Máy chưa liên kết cần vào Thiết bị
+của tôi → đăng ký máy → Liên kết trình duyệt này.
+
+Gateway scripts/copy_dev_gateway.mjs thay Vite preview ở http://localhost:15175,
+phục vụ .runtime/qr-fix-build, proxy API về 13001, realm Copy-Dev/resources về 18080.
+Chỉ bind loopback, cố định Host/origin, không log request/credential. Build bằng
+ZT_COPY_DEV_LOCAL_LOGIN=true. Public issuer hiện tại là
+http://localhost:15175/realms/company-iam-copy-dev; transport Backend vẫn là
+http://127.0.0.1:18080/realms/company-iam-copy-dev. Giữ JWT/RBAC/PKCE/OTP. Form
+Keycloak gốc được phục vụ cùng origin bằng theme Nhịp; không dùng password grant
+hoặc nhận mật khẩu qua API ứng dụng. AuthGate tự mở form khi chưa có phiên.
+
+Đã áp dụng scripts/copy_dev_local_login.py --apply, chỉ realm Copy-Dev: frontendUrl
+local15175, theme keycloak/themes/nhip-local, locale vi. Sao lưu realm/env/SQLite tại
+.local/copy-dev-backups/local-login-20261202T151213Z-ec4f6efa trước đổi. Chuyển issuer
+của 3 binding LDAP, giữ nguyên danh tính/dữ liệu. Backend tiếp tục dùng env riêng tư
+trong thư mục reset bên dưới, đã cập nhật public issuer. Không chạy lại apply:
+script chặn nếu issuer đã đổi. Không reset/setup để sửa cấu hình đăng nhập.
+
+Theme được copy vào /opt/keycloak/themes/nhip-local của container Keycloak; tồn tại
+qua restart nhưng cần copy lại nếu recreate container. Master admin vẫn ở
+http://localhost:18080/admin/. Backend hiện PID 25768; xác minh lại tiến trình trước
+khi dừng. Build thành công; web/health/ready/discovery trả 200, discovery có issuer
+và endpoint local15175. Đây chỉ là trạng thái khởi động, **chưa nghiệm thu OTP,
+chấm công hoặc hiển thị trên trình duyệt**. Phiên cũ cần đăng nhập lại. Không commit/push.
+
+## 02/12/2026 — Reset riêng Copy-Dev theo chỉ thị trực tiếp
+
+Người dùng đã xác nhận **“Xóa sạch riêng Copy-Dev, tạo lại tài khoản”**, đồng thời
+yêu cầu sửa QR chấm công và OTP, cấp lại admin Keycloak, quyền quản trị nhân viên
+và đồng bộ danh bạ. Chỉ thị này cho phép reset riêng Copy-Dev trong phiên này;
+không phải quyền reset thường trực hoặc quyền thay môi trường khác.
+
+Đã kiểm kê container/volume/network đúng project `zt-copy-dev`, sao lưu riêng tư
+tại `.local/copy-dev-backups/reset-20261202T101458Z`, kiểm tra ACL và SQLite backup.
+Đã reset ba volume Copy-Dev và database SQLite Copy-Dev, dựng lại hạ tầng từ artifact
+đã niêm phong. Không reset môi trường khác. Lần đầu dừng tại `volumes-removed` do
+handle SQLite của backup chưa đóng trên Windows; đã sửa bằng `contextlib.closing`
+và tiếp tục bằng receipt, không lặp lại thao tác xóa.
+
+Đã tạo lại 6 tài khoản local (admin01, manager01/02, employee01/02, auditor01),
+3 tài khoản LDAP (ldap-employee01, ldap-manager01, ldap-auditor01) và admin master
+`keycloak-admin`. Mật khẩu riêng từng tài khoản, chia 4 nhóm, bỏ ký tự dễ nhầm;
+chỉ lưu ở tệp riêng tư `tai-khoan-moi.json` trong thư mục backup nêu trên, Git ignored.
+Không chép nội dung tệp vào báo cáo hoặc terminal. Tất cả tài khoản người dùng
+phải CONFIGURE_TOTP lại; chưa xác minh đăng nhập OTP đầu-cuối với điện thoại thật.
+`admin01` có realm-admin riêng realm Copy-Dev; backend service có view/query/manage
+users, query-groups, view-realm, view-events, manage-realm cho đồng bộ LDAP, scope
+mapping tương ứng; không cấp realm-admin cho service. Flow LoA2 riêng employee-portal
+đã được áp dụng lại bằng script hiện có, giữ JWT/RBAC/PKCE/MFA.
+
+LDAP READ_ONLY/NO_CACHE đã bật, mapper và group role được cấu hình; đã nhập ba
+nhân viên, xác minh UUID provider/entry và ghi binding trên database mới. Lượt
+đồng bộ qua chính module Backend đạt `synced`, không có lỗi. Đây là bằng chứng
+tích hợp thật; không sử dụng tài khoản thật làm fixture kiểm thử.
+
+Backend hiện dùng `IAM_BACKEND_ENV` trỏ tới
+`.local/copy-dev-backups/reset-20261202T101458Z/backend-runtime.env`
+(DIRECTORY_COMPONENT_ID thực tế, DIRECTORY_SYNC_ENABLED=true). Không dùng lại
+backend.env niêm phong để khởi động nếu muốn giữ đồng bộ. UI phục vụ build tại
+`.runtime/qr-fix-build`, cổng 15175; API 13001, Keycloak 18080. Health, ready,
+giao diện và discovery đều trả 200 sau reset. Các kiểm kê cũ giả định 6 user disabled
+và provider disabled không còn mô tả runtime hiện tại; không chạy script remediation
+cũ với --apply để ép trạng thái quay về các giả định đó.
+
+Sửa frontend QR: lưu token trong sessionStorage cùng tab tối đa 60 giây trước OIDC,
+xóa fragment khỏi URL, nhận lại sau callback gốc; bỏ camera/quét lần hai; phân biệt
+manual review với giờ công đã ghi. Thêm liên kết trình duyệt hiện tại bằng cơ chế
+challenge/P-256/IndexedDB hiện có và nút xác thực QR trên trình duyệt đó. Copy-Dev
+localhost **chưa hỗ trợ điện thoại mở liên kết chấm công từ máy khác**; cần triển
+khai HTTPS riêng, không tự đổi sang realm QR-LAN. QR OTP của Authenticator là luồng
+khác, cần người dùng đăng ký tại lần đăng nhập đầu.
+
+Thêm DELETE /api/admin/users/:id và tab Xóa nhân viên: admin có thể ngừng hoạt động
+nhân viên local, khóa Keycloak, thu hồi phiên/quyền bổ sung, giữ hồ sơ và bảng công.
+Chặn admin/self, LDAP và workflow đang xử lý; lỗi IAM giữ disabled và ghi partial.
+Nhân viên LDAP vẫn phải sửa/nghỉ việc tại nguồn rồi đồng bộ, không bỏ READ_ONLY.
+
+Kiểm thử cô lập: operations 36, enrollment UI 14, device views 6, attendance scan
+state 4, backend QR 2, reset scope 3 và scanner render 1 đều PASS. Build Unified
+PASS ngoài sandbox (esbuild bị EPERM khi chạy trong sandbox). Chưa có nghiệm thu
+quét camera/OTP thật hoặc thao tác CRUD bằng phiên người dùng thật. Không commit/push.
+
+## Cập nhật mới nhất — 27/11/2026, MFA đăng nhập Copy-Dev
+
+Nguyên nhân 403 sau khi nhập OTP là Backend trả `MFA_ASSURANCE_REQUIRED`: token
+phải có `acr=2` và `amr` gồm `pwd`, `otp`. `employee-portal` đã có ACR minimum/default
+2, LoA map 2 và AMR mapper access-token; browser flow mặc định `browser` lại thiếu
+điều kiện LoA2 và reference cho password/OTP. Không hạ policy Backend.
+
+Đã tạo flow riêng `copy-dev-employee-portal-loa2` từ `browser`, thêm điều kiện
+LoA2/max-age 300 giây và reference `pwd`/`otp`, rồi gắn browser override riêng
+cho `employee-portal`. Hậu kiểm chỉ đọc xác nhận realm mặc định vẫn là `browser`,
+7 client còn lại không có browser override và flow mới hợp lệ. Không sửa user,
+role, LDAP, client ACR/AMR/PKCE/redirect/scope, hoặc Backend.
+
+Snapshot riêng tư (ACL PASS, Git ignored):
+`.local/copy-dev-backups/copy-dev-mfa-assurance-before-20261127T150628Z-839e350a/realm-flow-state.json`.
+Có thể rollback binding bằng
+`python -I -B scripts/copy_dev_mfa_assurance.py --rollback '<snapshot>'`;
+flow riêng được giữ lại để kiểm tra. Nếu cần tiếp tục một lượt ghi bị gián đoạn,
+dùng `--resume '<snapshot>'`, không chạy lại `--apply` mù quáng.
+
+8 test flow mới và 12 test federation fixture PASS. Keycloak che các giá trị
+`default.reference.*` khi đọc lại; API xác nhận config có mặt nhưng không cung
+cấp bằng chứng trực tiếp về giá trị đã lưu. Vì vậy đăng nhập OTP đầu-cuối và
+token claim thực tế vẫn **chưa xác minh**; người vận hành cần đăng xuất/đăng nhập
+mới qua `employee-portal` và xác nhận `/api/profile` trả 200. Nếu còn lỗi, chỉ
+chia sẻ mã lỗi đã lọc, không gửi token hoặc cookie.
+
+## Cập nhật mới nhất — 27/11/2026, quyền tạo nhân viên Copy-Dev
+
+Nguyên nhân Backend chưa tạo được user: `copy-dev-control` đã có role trực tiếp
+`manage-users`, nhưng scope mapping của client chưa cho role này vào token vì
+`fullScopeAllowed=false`. Đã thêm đúng `manage-users` vào scope mapping realm-management
+bằng lệnh đã duyệt `scripts/copy_dev_federation.py --grant-user-provisioning`;
+hậu kiểm role/scope và inventory read-only PASS. Token client-credentials mới có
+`manage-users`, `view-users`, `query-users`, `query-groups`; `fullScopeAllowed` vẫn
+false, không cấp `realm-admin`.
+
+Đã backup online SQLite trước khi restart:
+`.local/copy-dev-backups/copy-dev-before-scope-restart-20261127T143651Z/backend/attendance.sqlite`.
+Identity marker, `integrity_check`, `foreign_key_check` và ACL riêng tư PASS.
+Backend cũ PID 14824 được thay bằng PID 27216; `/health` và `/ready` trả 200.
+Không tạo tài khoản thật, không đặt lại mật khẩu, không lưu token. Kiểm thử cô lập:
+28 Python federation/readiness và 85 Node operations/security PASS. Người vận hành
+cần đăng nhập `admin01` và thử tạo nhân viên; nếu còn lỗi, chỉ chia sẻ mã lỗi đã lọc.
+
+## Tiếp tục — QR chấm công nhiều lượt Copy-Dev
+
+Đã nối policy QR vào Backend Copy-Dev và schema bắt buộc cho khởi tạo/migration/runtime validator. Chấm công là các cặp Vào/Ra luân phiên; `/api/attendance` và `/api/me/workspace` trả `sessions`, tổng giờ cộng từng phiên, duyệt đơn điều chỉnh đồng bộ lại phiên. QR một lần, tối đa 60 giây, chỉ tài khoản sở hữu với thiết bị đã liên kết; Copy-Dev scanner nhận token ở lần quét đầu và không yêu cầu geolocation. Hết hạn/đã quét sẽ tự tạo QR kế tiếp. Luồng QR-LAN/geofence được giữ riêng.
+
+Avatar đã PNG-only và không bắt buộc; lỗi 401/403 của service account Keycloak được phân biệt khỏi lỗi kết nối; trạng thái LDAP vẫn mô tả chưa cấu hình, không giả nhận đã kết nối.
+
+Kiểm chứng cô lập: 35 test Backend/schema/QR đạt; `tests.test_copy_dev_runtime` 14 đạt; `npm --prefix web-unified run build` đạt. Runner `scripts/test_phase6.py` ghi backend, Python, packaging, OIDC, isolation và Web A/B build đạt; frontend-auth còn 2 test session-monitor lỗi do `state` undefined, inventory Phase 5B stale; browser fixtures chưa chạy được do thiếu `.tools/playwright/driver/package`.
+
+**Trạng thái Copy-Dev 27/11/2026:** Đã tạo backup SQLite online trước thao tác tại `.local/copy-dev-backups/`, ACL chỉ chủ sở hữu và Git ignored. Backup cuối trước migration là `copy-dev-attendance-before-apply-20261127T131300Z-2ac6627d65c6477ca8f0eb759b2cccc2.sqlite`; hash ổn định, identity marker, `integrity_check` và `foreign_key_check` đều PASS. Sau health check 200, chỉ Backend PID 2424 được dừng; migration `node backend/copy-dev-migrate.js apply` PASS, thêm `attendance_sessions` và `attendance_qr_challenges`, giữ nguyên attendance row và backfill thành một session. Backend được khởi động lại bằng cấu hình Copy-Dev, PID 24468. Hậu kiểm `/health`, `/ready`, Unified UI và Keycloak discovery đều HTTP 200; DB integrity, foreign keys, deployment marker và hai schema QR PASS. Không dừng các container/service khác, không sửa Keycloak/LDAP/user/role/MFA hoặc cấu hình/credential. Database vận hành chỉ dùng cho backup/migration/hậu kiểm, không dùng làm test fixture.
+
+**Dọn repository 27/11/2026:** Đã xóa hai Markdown không còn tham chiếu (`AUTONOMOUS_WORK_LOG.md`, `docs/TONG_HOP_TUAN_5_10.md`) và thư mục fixture tổng hợp `.test-copy-source-28fb59722f2d4637bf2cc58980b0c296` (213 file, 97 thư mục, khoảng 9.8 MB). Không xóa source trong `scripts/` hoặc `web-a`/`web-b`: các file còn được tài liệu, test, đóng gói hoặc compatibility guard tham chiếu. Giữ nguyên `.local`, `.runtime`, `word`, evidence và các Markdown lịch sử còn được liên kết.
+
 **A0.2.4.6 — Chuẩn bị bốn LDAP mapper, chờ phê duyệt.** Người vận hành xác nhận
 REMEDIATION_VERIFIED, ba AFTER, GROUP_INVENTORY_PASS và DIRECTORY_GROUPS_VERIFIED.
 Provider disabled và bốn UUID group đã được ghim trong preflight mới.
@@ -771,3 +1516,47 @@ Chưa nghiệm thu đăng nhập bất kỳ tài khoản hiện tại, trạng t
 ## 26/11/2026 — Provision cleanup lifecycle
 
 Đã cập nhật `scripts/copy_dev_initialize.js`: cleanup chỉ nhận tên database tạm provision có PID/UUID; dùng `lstatSync` để không che lỗi quyền; dọn WAL/SHM/journal trước, chỉ xóa main tạm khi sidecar sạch, nếu không giữ cặp file để review. Provision giữ lỗi gốc nếu cleanup/close cũng lỗi; sau publish nhưng cleanup lỗi thì báo BLOCKED và `provisionPublished=true`, không báo thành công. Test `scripts/copy_dev_initialize.test.js` có 18 fixture cases; Backend initialize/startup/migrate thêm 30 regression cases. Tổng 48 PASS, 0 FAIL, 0 SKIP. `node --test` bị spawn EPERM, các file test chạy trực tiếp PASS. Không mở hoặc sửa attendance.sqlite hay hai sidecar runtime, không provision thật và không đụng Keycloak/LDAP. Kill đột ngột/mất điện vẫn không đảm bảo chạy cleanup; guard residue tiếp tục fail-closed. Runtime sidecars cần inventory/backup và phê duyệt riêng trước khi xem xét cleanup.
+# 27/11/2026 — Kiểm tra bàn giao Copy-Dev tại workspace D:\IAM-ZeroTrust
+
+Đã bổ sung backend QR chấm công: Workspace cấp nonce một lần tối đa 60 giây,
+thiết bị liên kết ký bằng khóa P-256, Backend kiểm tra session/JWT/MFA, khóa thiết bị,
+GPS, IP/user-agent và dùng lại nonce sẽ bị từ chối. IP thay đổi bất thường tạo alert
+và chuyển sang manual review. Unified đã có trang `/attendance-scan` dùng camera
+`BarcodeDetector` và yêu cầu cấp vị trí trước khi gửi chữ ký. Build Unified ngoài
+sandbox PASS; full Copy-Dev fixture regression sau thay đổi đạt 404 PASS, 0 FAIL.
+Docker Engine đã truy cập được ngoài sandbox; stack hiện tại chưa phải Copy-Dev đầy đủ,
+thiếu Keycloak/Backend và Compose Copy-Dev thiếu credential runtime nên chưa start/recreate.
+
+Đã đọc `ZERO_TRUST_COPY_DEV_HANDOVER.md` và đối chiếu source thực tế. Docker Client
+29.8.2 có nhưng Docker Engine bị `permission denied` qua pipe, không có service
+Copy-Dev lắng nghe các cổng 13001/15175/18080/18090; vì vậy chưa có bằng chứng
+đăng nhập OIDC hoặc kiểm thử nghiệp vụ live. Đã cài dependencies theo lockfile cho
+backend, web-unified, web-a và web-b; không ghi database/runtime.
+
+Đã sửa ba lỗi hồi quy cô lập: nhận diện schema devices 6A.1 không phụ thuộc khoảng
+trắng DDL, `test_phase6.py` import được khi chạy từ repository root, và test QR-LAN
+tương thích Node 22.19. Full `scripts/test_copy_dev_source.py` đạt **404 PASS, 0
+FAIL**. Build Vite Phase 6 vẫn **BLOCKED** bởi `spawn EPERM` khi esbuild mở
+subprocess trong sandbox; cần chạy lại trên Windows runner có quyền subprocess.
+
+## 27/11/2026 - Sửa vòng lặp xác thực OTP trên Unified
+
+Đã sửa shared/auth-controller.mjs: khi màn hình yêu cầu MFA, ứng dụng lưu trạng thái trước khi chuyển sang authenticating và yêu cầu Keycloak đăng nhập lại bằng prompt=login. Đã đồng bộ scope basic và mapper AMR cho runtime Copy-Dev; không hạ yêu cầu MFA ở Backend. Unified build PASS ngoài sandbox; Backend /health PASS và Unified / HTTP 200.
+
+## 27/11/2026 - Ổn định trạng thái kết nối và kiểm tra chức năng Workspace
+
+Đã xử lý việc API nghiệp vụ lỗi tạm thời (bao gồm avatar) làm AuthGate ẩn toàn bộ workspace: lỗi transport/503 từ endpoint không phải `/api/profile` không còn phát sự kiện phiên unavailable. AuthGate xác minh lại phiên khi trình duyệt báo online; monitor chỉ báo unavailable sau hai lần kiểm tra liên tiếp lỗi tạm thời và tự xóa trạng thái sau phản hồi profile thành công. Thêm `shared/api-session.test.mjs` cho hai nhánh lỗi mạng và HTTP 503.
+
+Kiểm tra cô lập: **130/130 PASS** với operations/tạo tài khoản, avatars, employee profiles, attendance query, device API, unified access, security và regression session. Nhóm bổ sung governance, attendance legacy, devices, audit và incident đạt 151/152; một migration test SQLite cũ (`INC-MIGRATION`) lỗi trong fixture trước khi thực thi assertion nghiệp vụ. `web-unified` production build PASS. Probe chỉ đọc: Workspace `/health` 200, `/ready` 200, Unified `/` 200. Toàn bộ test file backend có một số nhóm bootstrap/LAN phụ thuộc fixture/path được chuẩn bị riêng; lượt chạy chung trong môi trường hiện tại có 56 lỗi cấu hình fixture (`undefined` path/EPERM), không xem đó là kết quả đạt. Tài khoản được tạo qua form quản trị hiện được giới hạn employee/manager/auditor; không cho cấp role admin từ Workspace. Avatar dùng PNG, owner-only, giới hạn kích thước/tần suất và ghi audit; tests xác nhận các điều kiện đó.
+
+## 27/11/2026 - Chẩn đoán tạo nhân viên từ admin01
+
+Probe chỉ đọc qua cấu hình Copy-Dev xác nhận admin01 có local role admin, Keycloak identity tồn tại/đang bật, realm role admin và provider link khớp. Service account `copy-dev-control` lấy token được và đọc authority của admin01, nhưng danh sách realm-management role của service account chỉ có role mặc định; đọc realm role `employee` bị HTTP 403. Tìm kiếm chính xác `nhatlee` trên Keycloak trả 0 kết quả. Do đó lỗi tạo nhân viên là quyền provisioning của Backend/Keycloak, không phải role admin01. Sửa `backend/operations.js` để HTTP 401/403 từ thao tác provision trả mã `IDENTITY_ADMIN_PERMISSION_MISSING` và hướng dẫn đúng; test `backend/operations.test.js` đạt 33/33, frontend build PASS. Chưa cấp quyền Keycloak hoặc thử tạo tài khoản live. Cần người có quyền quản trị realm cấp quyền tối thiểu cần cho service account (role management user-create/map-role) rồi kiểm thử lại bằng tài khoản test duy nhất.
+
+## 27/11/2026 — Báo cáo tuần 6–7 và kiểm thử tạo tài khoản
+
+Chạy trực tiếp `node backend/operations.test.js` đạt **33/33 PASS** cho luồng tạo tài khoản cô lập, gồm RBAC, chặn trùng username/email, không ghi mật khẩu vào audit và nhánh lỗi quyền service account Keycloak. Đây chưa phải bằng chứng tạo người dùng thật: `copy-dev-control` vẫn thiếu quyền provisioning trên realm-management; quyền riêng của `admin01` không thay thế quyền service account Backend.
+
+Đã hoàn thành `word/BaoCaoTuan6.docx` và `word/BaoCaoTuan7.docx`: mỗi tệp có 4 ảnh nhúng, 4 drawing node và không còn placeholder. Các sơ đồ/ảnh lịch sử được chú thích đúng phạm vi, không mô tả là bằng chứng runtime mới hoặc nghiệm thu LDAP/Joiner-Mover-Leaver.
+
+**Sửa tệp Word sau chèn ảnh:** Đã phục hồi hai tài liệu Tuần 6/7 khi Word báo không mở được: chuẩn hóa `w:jc` trong OpenXML để mỗi đoạn chỉ có một phần tử căn lề và thuộc tính `w:val` đúng namespace. `word/validate_reports.ps1` xác minh cả hai tài liệu: 4 drawing, 4 ảnh và 4 relationship ảnh; không còn thuộc tính `jc` sai namespace hoặc `jc` trùng. Thử mở qua Word COM chế độ chỉ đọc bị treo mà không trả vách ngăn (đã tắt đúng tiến trình Word do agent tạo), vì vậy cần người dùng mở lại bằng ứng dụng Word trên máy để xác nhận giao diện Word.

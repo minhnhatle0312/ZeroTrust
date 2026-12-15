@@ -32,9 +32,13 @@ async function setup(t,attendancePolicy) {
   t.after(()=>f.close());
   f.store.tx(()=>{
     devices.installSchema(f.store.db);schema.installSchema(f.store.db);
+    require('./attendance-qr').installSchema(f.store.db);
+    require('./device-policy').installSchema(f.store.db);
     if(attendancePolicy)require('./attendance-proof').installSchema(f.store.db);
   });
   async function call(path,body,{owner='employee',sid='phone',claims={},method='POST',key=jwtKeys.privateKey}={}) {
+    if(method==='POST'&&path===base&&body)body={appIdKind:'web_installation',appId:randomUUID(),identityConsent:true,...body};
+    if(method==='POST'&&path===flow+'/complete'&&body)body={...body,identity:{appIdKind:'android_id',appId:'1234567890abcdef',identityConsent:true}};
     const now = Math.floor(Date.now()/1000);
     const token = await new SignJWT({iss:issuer,sub:owner,sid,iat:now,exp:now+900,azp:'employee-portal',aud:'employee-api',
       realm_access:{roles:[owner]},...claims}).setProtectedHeader({alg:'RS256'}).sign(key);
@@ -62,6 +66,40 @@ async function setup(t,attendancePolicy) {
 }
 
 const punchPolicy = {issuer,deploymentId:'fixture-deployment',site:{latitude:10,longitude:106,uncertainty:1}};
+test('QR across two sessions records once without GPS or distance gating, even with a site configured',async t=>{
+  for(const sample of [null,{latitude:10,longitude:106,accuracy:500,timestamp:1},{latitude:50,longitude:10,accuracy:5,timestamp:1}])await t.test(sample===null?'no location':sample.accuracy===500?'poor accuracy':'far away',async t=>{
+    const f=await setup(t,punchPolicy);
+    const linked=await f.complete(await f.proof());assert.equal(linked.status,200);
+    const credentialId=linked.body.credentialId;
+    assert.equal((await f.call(f.item+'/primary',{previousPrimaryId:null})).status,200);
+    const issued=await f.call('/api/attendance/qr',{action:'check-in',location:sample},{sid:'desktop'});
+    assert.equal(issued.status,201);assert.equal(issued.body.locationRequired,false);
+    const token=issued.body.token,location=sample;
+    const signature=await f.phone.signMessage(require('./attendance-qr').qrMessage(token,'employee','check-in',credentialId,location));
+    const body={token,signature,credentialId,location};
+    const result=await f.call('/api/attendance/qr/scan/check-in',body,{sid:'phone'});
+    assert.equal(result.status,201);assert.ok(result.body.record);
+    assert.equal(f.store.one('SELECT count(*) n FROM attendance').n,1);
+    assert.equal((await f.call('/api/attendance/qr/scan/check-in',body)).status,403);
+  });
+});
+test('device API limits active registrations to three and restores capacity after revocation',async t=>{
+ const f=await setup(t);
+ assert.equal((await f.call(base,{label:'Second'})).status,201);
+ assert.equal((await f.call(base,{label:'Third'})).status,201);
+ assert.equal((await f.call(base,{label:'Fourth'})).body.code,'DEVICE_LIMIT');
+ assert.equal((await f.call(f.item+'/revoke',{version:1})).status,200);
+ assert.equal((await f.call(base,{label:'Replacement'})).status,201);
+});
+test('primary selection requires linked key and denies selecting another owner device',async t=>{
+ const f=await setup(t);
+ assert.equal((await f.call(f.item+'/primary',{previousPrimaryId:null})).body.code,'DEVICE_PRIMARY_NOT_READY');
+ assert.equal((await f.complete(await f.proof())).status,200);
+ assert.equal((await f.call(f.item+'/primary',{previousPrimaryId:null},{owner:'manager'})).body.code,'DEVICE_PRIMARY_NOT_READY');
+ assert.equal((await f.call(f.item+'/primary',{previousPrimaryId:null})).status,200);
+ const response=await f.call(base,undefined,{method:'GET'});
+ assert.equal(response.body.devices[0].attendance_role,'primary');
+});
 test('attendance schema is explicit, transactional, idempotent and preserves enrolled devices',async t=>{
   const f=await setup(t), proofSchema=require('./attendance-proof');
   await f.complete(await f.proof());
@@ -78,6 +116,7 @@ async function attendanceSetup(t) {
   const f=await setup(t,punchPolicy);
   const linked=await f.complete(await f.proof());
   assert.equal(linked.status,200);
+  assert.equal((await f.call(f.item+'/primary',{previousPrimaryId:null})).status,200);
   const credentialId=linked.body.credentialId;
   async function issue(action='check-in',location=null) {
     const body={credentialId,action};
@@ -182,6 +221,9 @@ test('Unified signs its real enrollment key, asks for one location only on conse
   await assert.rejects(signedPunch({...args,owner:'admin'}),/Chưa tìm thấy khóa/);
 });
 test('Unified phone controller pairs with the real Express fixture and rejects a different owner, stale QR and replay',async t=>{
+  const previousBridge=globalThis.NhipNative;
+  globalThis.NhipNative={getIdentity:async()=>JSON.stringify({kind:'android_id',id:'1234567890abcdef',model:'Synthetic phone'})};
+  t.after(()=>{if(previousBridge===undefined)delete globalThis.NhipNative;else globalThis.NhipNative=previousBridge;});
   const f=await setup(t),{inspectScan,linkPhone}=await import('../web-unified/src/device-enrollment.mjs');
   const tabKeys=new Map();
   const keys={

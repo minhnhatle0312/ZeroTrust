@@ -26,7 +26,8 @@ async function start({checkOnly=process.argv.includes('--check-bootstrap')}={}) 
   require('./copy-dev-startup').verifyCopyDatabase(process.env);
   const store=openVerifiedStore(plan,{initialize:false});
   try{require('./copy-dev-startup').validateExisting(store.db,database.manifest);}catch(error){store.db.close();throw error;}
-  return serve({env:process.env,store,deployment,issuer,internalIssuer,identity,schedule});
+  const attendanceQrPolicy={profile:'copy-dev',issuer,deploymentId:database.manifest.deploymentId,multiPunch:true};
+  return serve({env:process.env,store,deployment,issuer,internalIssuer,identity,schedule,attendanceQrPolicy});
 }
 
 function directorySettings(env) {
@@ -36,14 +37,14 @@ function directorySettings(env) {
   return {directoryInterval,directoryPeriodicEnabled};
 }
 
-async function serve({env,store,deployment,issuer,internalIssuer,identity,schedule,avatarDatabase,attendancePolicy,beforeWrite}) {
+async function serve({env,store,deployment,issuer,internalIssuer,identity,schedule,avatarDatabase,attendancePolicy,attendanceQrPolicy,beforeWrite}) {
   const {directoryInterval,directoryPeriodicEnabled}=schedule;
   const { createRemoteJWKSet } = await import('jose');
   const jwks = createRemoteJWKSet(new URL(`${internalIssuer}/protocol/openid-connect/certs`));
   const recoverActions=()=>store.run("UPDATE actions SET state='partial',message='Backend restarted before remote confirmation; retry the action.' WHERE state='pending'");
   if(beforeWrite)store.tx(()=>{beforeWrite();recoverActions();});
   else recoverActions();
-  const app = createApp({ store, avatarDatabase, attendancePolicy, origin: deployment.origins,
+  const app = createApp({ store, avatarDatabase, attendancePolicy, attendanceQrPolicy, origin: deployment.origins,
     verify: await createVerifier({issuer,jwks,clients:deployment.clients}),
     issuer,identity,checkSession:sessionChecker(identity,{ttl:0}),checkAccount:accountChecker(identity,{ttl:0}),
     directoryOptions:{providerId:env.DIRECTORY_COMPONENT_ID || '',intervalSeconds:directoryInterval},
@@ -64,7 +65,8 @@ async function serve({env,store,deployment,issuer,internalIssuer,identity,schedu
     try{require('./retention').pruneAudit(store,cutoff);}catch{console.error('Audit retention unavailable; existing records preserved by transaction.');}
   }
   const retentionTimer=setInterval(retention,86400000);retentionTimer.unref();
-  const close=()=>{clearInterval(centralTimer);clearInterval(collectorTimer);clearInterval(retentionTimer);clearInterval(directoryTimer);server.close(()=>{store.db.close();process.exit(0);});};
+  const governanceTimer=setInterval(()=>{try{require('./governance-control').remindOverdue(store);}catch{console.error('GOVERNANCE_REMINDER_UNAVAILABLE');}},60000);governanceTimer.unref();
+  const close=()=>{clearInterval(governanceTimer);clearInterval(centralTimer);clearInterval(collectorTimer);clearInterval(retentionTimer);clearInterval(directoryTimer);server.close(()=>{store.db.close();process.exit(0);});};
   process.on('SIGINT',close);process.on('SIGTERM',close);
 }
 if(require.main===module){

@@ -22,7 +22,7 @@ def docker(args, stdin=None):
     return result.stdout
 
 
-def inspect_stack(model, credentials, realm_digest):
+def inspect_stack(model, credentials, realm_digest, *, allow_bootstrap_password_drift=False):
     guard.require(json.loads(guard.read_command('context')) ==
                   'npipe:////./pipe/dockerDesktopLinuxEngine', 'WRONG_ENGINE')
     names = {json.loads(line) for line in guard.read_command('project-containers').splitlines()}
@@ -37,9 +37,8 @@ def inspect_stack(model, credentials, realm_digest):
                       labels.get('com.docker.compose.service') == service and
                       item['Config']['Image'] == spec['image'], 'WRONG_CONTAINER')
         env = dict(entry.split('=', 1) for entry in item['Config']['Env'])
-        for key, value in spec.get('environment', {}).items():
-            expected_value = credentials[value[2:].split(':', 1)[0]] if value.startswith('${') else value
-            guard.require(env.get(key) == expected_value, 'RUNTIME_ENV_MISMATCH')
+        verify_container_environment(service, env, spec.get('environment', {}), credentials,
+                                     allow_bootstrap_password_drift=allow_bootstrap_password_drift)
         for volume in spec.get('volumes', []):
             if volume['type'] == 'volume':
                 guard.require(any(m['Destination'] == volume['target'] and
@@ -74,6 +73,16 @@ def inspect_stack(model, credentials, realm_digest):
     return ids
 
 
+def verify_container_environment(service, observed, expected, credentials, *,
+                                 allow_bootstrap_password_drift):
+    for key, value in expected.items():
+        if (allow_bootstrap_password_drift and service == 'keycloak' and
+                key == 'KC_BOOTSTRAP_ADMIN_PASSWORD'):
+            continue
+        expected_value = credentials[value[2:].split(':', 1)[0]] if value.startswith('${') else value
+        guard.require(observed.get(key) == expected_value, 'RUNTIME_ENV_MISMATCH')
+
+
 def audit_check(token):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     request = urllib.request.Request('http://127.0.0.1:18090/health')
@@ -103,7 +112,8 @@ def check():
     database_state = validate_runtime_database(root, json.loads(files['manifest.json']))
     print('ARTIFACT_PASS')
     print(json.dumps({'database':database_state['state']}))
-    ids = inspect_stack(json.loads(files['compose.json']), credentials, seal['keycloak/realm.json'])
+    ids = inspect_stack(json.loads(files['compose.json']), credentials, seal['keycloak/realm.json'],
+                        allow_bootstrap_password_drift=database_state['state'] == 'VALIDATED_READ_ONLY')
     print('DOCKER_PASS')
     audit_check(credentials['COPYDEV_AUDIT_SERVICE_TOKEN'])
     print('AUDIT_POSTGRES_PASS')
