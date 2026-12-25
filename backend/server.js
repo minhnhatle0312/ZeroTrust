@@ -26,7 +26,8 @@ async function start({checkOnly=process.argv.includes('--check-bootstrap')}={}) 
   require('./copy-dev-startup').verifyCopyDatabase(process.env);
   const store=openVerifiedStore(plan,{initialize:false});
   try{require('./copy-dev-startup').validateExisting(store.db,database.manifest);}catch(error){store.db.close();throw error;}
-  const attendanceQrPolicy={profile:'copy-dev',issuer,deploymentId:database.manifest.deploymentId,multiPunch:true};
+  const attendanceQrPolicy={profile:'copy-dev',issuer,deploymentId:database.manifest.deploymentId,multiPunch:true,
+    lanCidr:process.env.COPY_DEV_LAN_ORIGIN?process.env.NHIP_QR_LAN_CIDR:undefined};
   return serve({env:process.env,store,deployment,issuer,internalIssuer,identity,schedule,attendanceQrPolicy});
 }
 

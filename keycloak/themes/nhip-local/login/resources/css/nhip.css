@@ -15,4 +15,10 @@ a{color:#176a49}
 #kc-totp-settings{padding-left:20px;overflow-wrap:anywhere}
 #kc-content,#kc-content-wrapper,#kc-form,#kc-form-wrapper{min-width:0;max-width:100%}
 #kc-locale{position:relative;text-align:right;top:auto;right:auto}
+.nhip-remember{display:flex;align-items:flex-start;gap:12px;border:1px solid #badbcc;background:#f3faf6;border-radius:14px;padding:16px;color:#16563f;cursor:pointer}
+.nhip-remember input{width:19px;height:19px;flex:none;accent-color:#186b49}
+.nhip-remember small,.nhip-otp-help{display:block;font-weight:400;line-height:1.5;font-size:14px;color:#40594f;margin-top:6px}
+.nhip-remember:has(:checked){background:#dcf6e9;border-color:#186b49}
+.nhip-otp-help{margin:12px 0 18px}
+.nhip-otp-help summary{cursor:pointer;color:#176a49}
 @media(max-width:480px){.login-pf-page .card-pf{padding:22px 18px}.login-pf-page{padding:20px 12px}#kc-header-wrapper{font-size:21px}}

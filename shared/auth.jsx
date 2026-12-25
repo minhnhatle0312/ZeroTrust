@@ -53,7 +53,7 @@ class AuthBoundary extends React.Component {
   render(){return this.state.failed?<AuthScreen app={this.props.app} state={{status:'error'}} onReload={()=>window.location.reload()} otherUrl={this.props.otherUrl}/>:this.props.children;}
 }
 
-export function AuthGate({keycloak,identityConfig,app,apiUrl,otherUrl,children,routeValidator,fixedCallback,localLogin=false}) {
+export function AuthGate({keycloak,identityConfig,app,apiUrl,otherUrl,children,routeValidator,fixedCallback,localLogin=false,attendanceScan=false}) {
   const [state,setState]=useState({status:'checking',authorized:false,message:''}),controller=useRef(null);
   const pausedDialogs=useRef([]);
   useLayoutEffect(()=>{
@@ -84,10 +84,16 @@ export function AuthGate({keycloak,identityConfig,app,apiUrl,otherUrl,children,r
     const online=()=>{if(auth.state.authorized)void auth.retry();};
     window.addEventListener('offline',offline);
     window.addEventListener('online',online);
-    auth.start().then(()=>{if(localLogin&&auth.state.status==='welcome')void auth.login();});
+    auth.start().then(()=>{if(localLogin&&!attendanceScan&&auth.state.status==='welcome')void auth.login();});
     const stop=monitorSession({keycloak,apiUrl,onEnded:()=>{},canCheck:()=>auth.state.authorized});
     return()=>{stop();auth.dispose();window.removeEventListener('iam:session',receive);window.removeEventListener('offline',offline);window.removeEventListener('online',online);};
   },[]);
+  if(attendanceScan&&(state.status==='welcome'||(state.status==='denied'&&state.unregistered))){
+    return <main className="device-phone"><section className="ui-panel"><h1>Not Found</h1>
+      <p>Không tìm thấy tài khoản nhân viên trong phiên này.</p>
+      <button className="ui-button" onClick={()=>state.unregistered?controller.current.logout():controller.current.login()}>
+        {state.unregistered?'Đăng xuất':'Đăng nhập để quét mã'}</button></section></main>;
+  }
   return <>{state.status!=='ready'&&<AuthScreen app={app} state={state} otherUrl={otherUrl}
     onLogin={()=>controller.current.login()} onRetry={()=>controller.current.retry()}
     onLogout={()=>controller.current.logout()} onReload={()=>window.location.reload()}/>}

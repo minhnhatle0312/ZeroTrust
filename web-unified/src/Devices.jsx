@@ -149,7 +149,7 @@ export function DeviceRegistryPage({api,origin,profile,onSignOut,currentSession}
       const scan={reference:issued.reference,deadline:issued.expiresAt};
       const info=await inspectScan({api,scan,session,current:currentSession});
       await linkPhone({api,scan,info,owner:profile.id,session,current:()=>live.current?currentSession():null,keys:deviceKeyStore(window.indexedDB)});
-      if(live.current)setMessage('Đã liên kết trình duyệt này. Bạn có thể mở mã chấm công trên chính trình duyệt này.');
+      if(live.current)setMessage('Đã liên kết trình duyệt này. Chọn làm thiết bị chính rồi quay lại Chấm công để quét mã của Admin.');
     });
   }
   function reload(){if(!locked.current){closePanels();setMessage('');refresh();}}
@@ -158,7 +158,8 @@ export function DeviceRegistryPage({api,origin,profile,onSignOut,currentSession}
     <div className="device-page"><h1>Thiết bị của tôi</h1>
     <section className="ui-panel"><h2>Ghi nhớ đăng nhập</h2><p>Phiên có thời hạn 1 giờ. Trên máy cá nhân, chọn ghi nhớ trình duyệt ở bước OTP để lần sau chỉ nhập mật khẩu, trong tối đa 30 ngày.</p>
       <label><input type="checkbox" role="switch" checked={remember?.enabled===true} disabled={busy||!remember} onChange={e=>{const enabled=e.target.checked;run(async()=>{const value=await api('/api/me/remembered-browsers','PUT',{enabled});if(live.current){setRemember(value);setMessage(value.message);}},false);}}/> Cho phép ghi nhớ đăng nhập 30 ngày</label>
-      <p>{remember?`Có ${remember.rememberedCount} trình duyệt đã ghi nhớ.`:'Chưa đọc được thiết lập ghi nhớ.'} Tắt sẽ thu hồi mọi ghi nhớ; không tắt bảo vệ OTP cho máy lạ.</p>
+      <p>{!remember?'Chưa đọc được thiết lập ghi nhớ.':!remember.enabled?'Ghi nhớ đang tắt. Bật lại rồi chọn ghi nhớ khi xác thực OTP trên máy cá nhân.':remember.rememberedCount?`Có ${remember.rememberedCount} bản ghi trên tài khoản. Trình duyệt hiện tại có thể chưa được ghi nhớ.`:'Bạn đã cho phép ghi nhớ nhưng chưa có trình duyệt nào được lưu. Hãy chọn ghi nhớ khi nhập OTP lần tới.'}</p>
+      <p>Dùng cùng địa chỉ HTTPS và cùng hồ sơ trình duyệt. Tắt tùy chọn sẽ thu hồi mọi ghi nhớ. Máy lạ vẫn cần OTP.</p>
       <button className="ui-button secondary" disabled={busy} onClick={()=>{if(window.confirm('Bỏ ghi nhớ đăng nhập trên tất cả trình duyệt? Lần đăng nhập sau sẽ cần OTP.'))run(async()=>{const result=await api('/api/me/remembered-browsers/revoke','POST',{});if(live.current){setMessage(result.message);setRemember(value=>value?{...value,rememberedCount:0}:value);}},false);}}>Bỏ ghi nhớ trên mọi trình duyệt</button>
     </section>
     <button className="ui-button secondary" disabled={busy} aria-expanded={registering} aria-controls="device-register-form" onClick={()=>{const open=!registering;closePanels();setRegistering(open);}}>Đăng ký thiết bị</button>

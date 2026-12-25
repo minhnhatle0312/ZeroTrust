@@ -171,6 +171,8 @@ class RuntimeTests(unittest.TestCase):
               CREATE TABLE staff(id TEXT PRIMARY KEY,username TEXT,role TEXT,team TEXT,governance_state TEXT,identity_source TEXT,mfa_required INTEGER);
               INSERT INTO staff VALUES('synthetic','fixture','employee','A','active','local',1);
               CREATE TABLE attendance(id TEXT,user_id TEXT,day TEXT);
+              CREATE TABLE attendance_sessions(id TEXT,user_id TEXT,day TEXT,check_in TEXT,check_out TEXT);
+              CREATE TABLE attendance_qr_challenges(hash TEXT,owner TEXT,action TEXT,issued INTEGER,expires INTEGER,state TEXT);
               CREATE TABLE corrections(id TEXT,user_id TEXT,status TEXT);
               CREATE TABLE events(id INTEGER,decision TEXT);
               CREATE TABLE identity_events(id INTEGER,time TEXT,type TEXT);

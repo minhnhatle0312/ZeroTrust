@@ -96,7 +96,12 @@ final class BrowserTrust implements Authenticator {
     }
     public void action(AuthenticationFlowContext c){authenticate(c);}
     public boolean requiresUser(){return true;}
-    public boolean configuredFor(KeycloakSession s,RealmModel r,UserModel u){return u.credentialManager().isConfiguredFor("otp");}
+    public boolean configuredFor(KeycloakSession s,RealmModel r,UserModel u){
+        // The REQUIRED writer is not a credential challenge. Let first-login
+        // users reach UPDATE_PASSWORD / CONFIGURE_TOTP; eligible() and remember()
+        // still prevent issuing trust until a successful OTP with explicit consent.
+        return register || u.credentialManager().isConfiguredFor("otp");
+    }
     public void setRequiredActions(KeycloakSession s,RealmModel r,UserModel u){}
     public void close(){}
 }

@@ -198,32 +198,111 @@ class FederationTests(unittest.TestCase):
         def check(direct, effective):
             responses = [[], [{'name': 'offline_access'}], [manager], {'authorizationServicesEnabled': False},
                          direct, effective, [manager, other], [], []]
-            return fed.check_grants(Mock(side_effect=responses), self.parent, {})
+            return fed.check_grants(Mock(side_effect=responses), self.parent, {}, require_client_scope=False)
 
         check([], [])  # No grant remains valid before the operator applies the approved read role.
         view = {'name': 'view-users'}
         view_effective = [view, {'name': 'query-users'}, {'name': 'query-groups'}]
         check([view], view_effective)
         check([], view_effective)  # Effective roles may arrive through an inherited mapping.
+        query_roles = [{'name': 'query-users'}, {'name': 'query-groups'}]
+        check([view, *query_roles], view_effective)
+        check([view, *query_roles, {'name': 'manage-users'}],
+              [*view_effective, {'name': 'manage-users'}])
 
         rejected = [
-            ([{'name': 'view-users'}, {'name': 'manage-users'}],
-             [{'name': 'view-users'}, {'name': 'manage-users'}]),
             ([{'name': 'manage-users'}], [{'name': 'manage-users'}]),
             ([{'name': 'realm-admin'}], [{'name': 'realm-admin'}]),
             ([view], [*view_effective, {'name': 'manage-users'}]),
             ([view, {'name': 'query-users'}], view_effective),
             ([{'name': 'query-users'}], [{'name': 'query-users'}]),
+            ([view, {'name': 'manage-users'}], [*view_effective, {'name': 'manage-users'}, {'name': 'realm-admin'}]),
         ]
         for direct, effective in rejected:
             with self.subTest(direct=direct, effective=effective):
                 with self.assertRaisesRegex(fed.guard.Stop, 'SERVICE_ACCOUNT_MANAGEMENT_ROLE'):
                     check(direct, effective)
 
+    def test_grant_helper_adds_only_manage_users_and_is_idempotent(self):
+        manager_id = str(uuid.uuid4())
+        account = str(uuid.uuid4())
+        role = {'id': str(uuid.uuid4()), 'name': 'manage-users',
+                'clientRole': True, 'composite': False}
+        mapping = '/users/'+account+'/role-mappings/clients/'+manager_id
+        get = Mock(return_value=[{'name': 'view-users'}, {'name': 'query-users'}, {'name': 'query-groups'}])
+        post = Mock(return_value=204)
+        with contextlib.redirect_stdout(io.StringIO()):
+            added = fed.grant_user_provisioning_role(get, post, account, manager_id, role)
+        self.assertTrue(added)
+        post.assert_called_once_with(mapping, [role])
+
+        get = Mock(return_value=[{'name': 'view-users'}, {'name': 'query-users'},
+                                 {'name': 'query-groups'}, {'name': 'manage-users'}])
+        post = Mock(return_value=204)
+        self.assertFalse(fed.grant_user_provisioning_role(get, post, account, manager_id, role))
+        post.assert_not_called()
+
+    def test_grant_helper_rejects_composite_manage_role(self):
+        manager_id = str(uuid.uuid4())
+        role = {'id': str(uuid.uuid4()), 'name': 'manage-users',
+                'clientRole': True, 'composite': True}
+        with self.assertRaisesRegex(fed.guard.Stop, 'MANAGE_USERS_ROLE_IDENTITY'):
+            fed.verified_manage_users_role(Mock(return_value=role), manager_id)
+
+    def test_service_client_scope_is_narrow_and_keeps_full_scope_disabled(self):
+        manager_id = str(uuid.uuid4())
+        control_id = str(uuid.uuid4())
+        client = {'clientId': 'copy-dev-control', 'id': control_id}
+        details = {'enabled': True, 'serviceAccountsEnabled': True, 'publicClient': False,
+                   'fullScopeAllowed': False, 'standardFlowEnabled': False,
+                   'directAccessGrantsEnabled': False, 'implicitFlowEnabled': False,
+                   'authorizationServicesEnabled': False}
+        base = [{'name': 'view-users'}, {'name': 'query-users'}, {'name': 'query-groups'}]
+        manage = {'name': 'manage-users'}
+
+        def verify(direct, effective, require_manage_users):
+            responses = [[client], details, direct, effective]
+            get = Mock(side_effect=responses)
+            return fed.check_client_scope_grants(
+                get, manager_id, require_manage_users=require_manage_users)
+
+        self.assertEqual(verify(base, base, False), control_id)
+        self.assertEqual(verify([*base, manage], [*base, manage], True), control_id)
+        with self.assertRaisesRegex(fed.guard.Stop, 'SERVICE_ACCOUNT_CLIENT_SCOPE'):
+            verify(base, base, True)
+        with self.assertRaisesRegex(fed.guard.Stop, 'SERVICE_ACCOUNT_CLIENT_SCOPE'):
+            verify([*base, {'name': 'realm-admin'}], [*base, {'name': 'realm-admin'}], False)
+
+        details['fullScopeAllowed'] = True
+        with self.assertRaisesRegex(fed.guard.Stop, 'SERVICE_ACCOUNT_CLIENT_POLICY'):
+            verify(base, base, False)
+
+    def test_scope_grant_adds_only_manage_users_and_is_idempotent(self):
+        manager_id = str(uuid.uuid4())
+        control_id = str(uuid.uuid4())
+        role = {'id': str(uuid.uuid4()), 'name': 'manage-users',
+                'clientRole': True, 'composite': False}
+        mapping = '/clients/'+control_id+'/scope-mappings/clients/'+manager_id
+        base = [{'name': 'view-users'}, {'name': 'query-users'}, {'name': 'query-groups'}]
+        get = Mock(return_value=base)
+        post = Mock(return_value=204)
+        with contextlib.redirect_stdout(io.StringIO()):
+            added = fed.grant_user_provisioning_scope(get, post, control_id, manager_id, role)
+        self.assertTrue(added)
+        post.assert_called_once_with(mapping, [role])
+
+        get = Mock(return_value=[*base, {'name': 'manage-users'}])
+        post = Mock(return_value=204)
+        self.assertFalse(fed.grant_user_provisioning_scope(get, post, control_id, manager_id, role))
+        post.assert_not_called()
+
     def test_failed_preflight_never_authenticates(self):
         with patch.object(fed, 'check', side_effect=fed.guard.Stop('BLOCKED')), patch.object(fed, 'request') as http:
             with self.assertRaises(fed.guard.Stop):
                 fed.run(True)
+            http.assert_not_called()
+            with self.assertRaises(fed.guard.Stop):
+                fed.grant_user_provisioning()
             http.assert_not_called()
 
     def test_uuid_mismatch_fails_identity_check(self):

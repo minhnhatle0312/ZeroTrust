@@ -3,6 +3,7 @@ import http from 'node:http';
 import https from 'node:https';
 import {BlockList,isIP} from 'node:net';
 import {lanOrigin} from '../shared/lan-origin.mjs';
+import {unifiedHeaders} from './unified_headers.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -66,7 +67,7 @@ const handle=(req,res)=>{
     const stat=fs.statSync(file);
     if(!stat.isFile())return reply(res,404,'Not found');
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Content-Length':stat.size,
-      'Cache-Control':path.extname(file)==='.html'?'no-store':'public, max-age=3600','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'});
+      'Cache-Control':path.extname(file)==='.html'?'no-store':'public, max-age=3600',...unifiedHeaders});
     if(req.method==='HEAD')res.end();else fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch{reply(res,503,'Build unavailable');}
 };

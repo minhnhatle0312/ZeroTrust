@@ -66,6 +66,7 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
     if(from) res.set({'Access-Control-Allow-Origin':from,Vary:'Origin','Access-Control-Expose-Headers':'X-Request-Id,Retry-After'});
     if(req.method==='OPTIONS') {res.set({'Access-Control-Allow-Methods':'GET,POST,PATCH,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,Idempotency-Key'});return res.sendStatus(204);} next();
   });
+  app.post('/api/community/news',express.json({limit:'1500kb',strict:true}));
   app.use('/api/me/avatar',express.json({limit:'360kb',strict:true}));
   app.use(express.json({limit:'16kb',strict:true}));
   app.get('/health',(_req,res)=>res.json({status:'OK',service:'Workspace API',version:10}));
@@ -156,6 +157,8 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
     if(!['GET','POST','PATCH','PUT','DELETE'].includes(req.method))return next(new Rejection(404,'NOT_FOUND','Không có chức năng này.'));
     next();
   });
+  const defense=require('./defense');
+  app.use('/api',defense.writeGuard(store,reject));
   app.use('/api',require('./governance-control').mutationGuard(store,reject,now));
   const roles=(...list)=>{
     const guard=async(req,_res,next)=>{
@@ -204,13 +207,19 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
       return proof.issue(req,assessment);
     },201,r=>r.deviceId);
   });
-  if (qr) app.post('/api/attendance/qr',(req,res)=>{
-    fields(req.body,['action','location']);
+  if (qr) app.post('/api/attendance/qr',roles('admin'),(req,res)=>{
+    fields(req.body,['action','location','supplementDay']);
+    const day=req.body.supplementDay;
+    if(day!==undefined&&(!validDay(day)||day>=localDay(now())||day<localDay(new Date(now().getTime()-31*86400000))||req.body.action!=='check-in'))
+      reject(400,'INVALID_DATE','Chỉ tạo mã bổ sung cho 31 ngày trước hôm nay.');
     mutate(req,res,'ATTENDANCE_QR_ISSUED',()=>{
-      if(multiAttendance&&req.body.action!==attendanceSessions.nextAction(store,req.staff.id,localDay(now())))
-        reject(409,'INVALID_ATTENDANCE_SEQUENCE','Tạo mã QR cho thao tác vào/ra đang chờ theo thứ tự.');
       return qr.issue(req,req.body.action);
     },201);
+  });
+  if (qr) app.post('/api/attendance/qr/monitor',roles('admin'),(req,res)=>{
+    fields(req.body,['token']);
+    const current=req.body.token ? qr.status(req,req.body.token,true) : null;
+    send(req,res,200,{qr:current,scans:qr.history()});
   });
   if (qr) app.post('/api/attendance/qr/status',(req,res)=>{
     fields(req.body,['token']);
@@ -252,7 +261,7 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
         }
         const http=entering?201:200;
         store.event(req,http,entering?'CHECK_IN':'CHECK_OUT',verified?.deviceId);
-        return {http,message:entering?'Đã ghi nhận giờ vào.':'Đã ghi nhận giờ ra.',record,receipt:{username:req.staff.username,action,serverTime:stamp,deviceId:verified?.deviceId||null,locationVerified:false},...(sessionRow?{session:sessionRow}:{})};
+        return {http,message:entering?'Đã ghi nhận giờ vào.':'Đã ghi nhận giờ ra.',record,receipt:{name:req.staff.name,team:req.staff.team,username:req.staff.username,action,serverTime:stamp,deviceId:verified?.deviceId||null,locationVerified:false},...(sessionRow?{session:sessionRow}:{})};
       });
       const {http,...data}=result;
       res.status(http).json({status:'ALLOW',...data,requestId:req.requestId});
@@ -260,6 +269,14 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
   }
   app.post('/api/attendance/check-in',punch('check-in'));
   app.post('/api/attendance/check-out',punch('check-out'));
+  if(qr)app.post('/api/attendance/qr/scan/supplement',(req,res)=>{
+    fields(req.body,['token','credentialId','location','signature']);
+    mutate(req,res,'ATTENDANCE_SUPPLEMENT_SCAN',()=>{
+      const verified=qr.consume(req,req.body.token,req.body.credentialId,req.body.location);
+      if(!verified.supplementDay)reject(409,'ATTENDANCE_QR_INVALID','Mã không dùng để bổ sung công.');
+      return {supplementDay:verified.supplementDay,message:'Đã quét mã bổ sung. Hãy gửi giờ vào, giờ ra và lý do để quản lý duyệt.'};
+    },201);
+  });
   if (qr) for (const action of ['check-in','check-out']) {
     app.post('/api/attendance/qr/scan/'+action,
       punch(action,request=>qr.consume(request,request.body.token,request.body.credentialId,request.body.location),
@@ -280,6 +297,7 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
       return {message:'Đã gửi đơn điều chỉnh.',id};
     },201);
   });
+  require('./attendance-report').registerAttendanceReport(app,{store,roles,send,reject,now,localDay,multiAttendance});
   app.get('/api/team',roles('manager','admin'),(req,res)=>{
     const range=attendanceRange(req.query,reject);
     const m=month(req),members=req.roles.includes('admin')?store.all('SELECT * FROM staff ORDER BY name'):store.all('SELECT * FROM staff WHERE team=? ORDER BY name',req.staff.team),records=[],requests=[];
@@ -311,6 +329,7 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
   app.get('/api/security',roles('admin','auditor'),(req,res)=>send(req,res,200,{openCount:store.one("SELECT COUNT(*) AS n FROM alerts WHERE status IN ('open','reviewing')").n,alerts:store.all('SELECT * FROM alerts ORDER BY updated_at DESC LIMIT 100'),events:store.all('SELECT * FROM events ORDER BY id DESC LIMIT 100'),actions:store.all('SELECT a.*,s.name AS target_name FROM actions a JOIN staff s ON s.id='+historicalStaffId(store,'a.target_id')+' ORDER BY time DESC LIMIT 30')}));
   require('./incidents').registerIncidents(app,{store,roles,send,fields,reject,text,now});
   require('./security-response').registerSecurityResponse(app,{store,roles,send});
+  defense.register(app,{store,roles,send,now});
   app.get('/api/admin/users',roles('admin'),(req,res)=>send(req,res,200,{users:store.all('SELECT * FROM staff ORDER BY name').map(staffView)}));
   app.post('/api/admin/users/:id/actions',roles('admin'),async(req,res)=>{
     fields(req.body,['action','note','incidentId','incidentVersion','policyVersion','policyAccepted']);const {action,note}=req.body;
@@ -364,6 +383,7 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
   require('./avatars').registerAvatars(app,{store,avatarDatabase,send,mutate,fields,reject,now});
   require('./employee-profiles').registerEmployeeProfiles(app,{store,roles,send,mutate,fields,reject,validDay,now});
   require('./device-api').registerDevices(app,{store,roles,send,mutate,reject,now});
+  require('./community').registerCommunity(app,{store,roles,send,mutate,fields,text,reject,now});
   require('./operations').registerOperations(app,{store,identity,roles,send,mutate,fields,reject,text,validDay,staffView,now,checkAccount,collectorOptions});
   require('./week5').registerWeek5(app,{store,identity,roles,send,mutate,fields,reject,text,staffView,now,checkAccount,readiness,multiAttendance,attendanceSessions});
   require('./directory').registerDirectory(app,{directory,store,roles,send,mutate,fields,reject,text});
@@ -377,7 +397,14 @@ function createApp({store,avatarDatabase,attendancePolicy,attendanceQrPolicy,ver
     if(code==='IDENTITY_UNAVAILABLE')message='Chưa xác minh được quyền hoặc trạng thái tài khoản tại Keycloak.';
     if(code==='IDENTITY_ADMIN_PERMISSION_MISSING')message='Admin01 đã đăng nhập, nhưng service account của Backend thiếu quyền đọc hoặc provisioning trong Keycloak. Cần quản trị Keycloak kiểm tra quyền service account; ứng dụng không tự nâng quyền.';
     if(error.type==='entity.parse.failed'){status=400;code='INVALID_JSON';message='JSON không hợp lệ.';}if(error.type==='entity.too.large'){status=413;code='BODY_TOO_LARGE';message='Dữ liệu vượt kích thước cho phép.';}
-    try{store.tx(()=>store.event(req,status,code));}catch{status=503;code='AUDIT_UNAVAILABLE';message='Không thể ghi nhật ký. Thao tác bị từ chối.';}
+    if(req.qrAction&&['INVALID_ATTENDANCE_SEQUENCE','ALREADY_CHECKED_IN','ALREADY_CHECKED_OUT'].includes(code)){
+      code='QR_DUPLICATE';message='Lượt chấm công trùng hoặc sai thứ tự. Kiểm tra giờ vào/ra.';
+    }
+    if(code==='UNREGISTERED'&&req.path.startsWith('/api/attendance/qr/')){status=404;code='NOT_FOUND';message='Not Found';}
+    try{store.tx(()=>{
+      if(code==='QR_DUPLICATE'&&req.qrAction)qr.duplicate(req);
+      store.event(req,status,code);
+    });}catch{status=503;code='AUDIT_UNAVAILABLE';message='Không thể ghi nhật ký. Thao tác bị từ chối.';}
     res.status(status).json({status:'DENY',code,message,requestId:req.requestId});
   });
   return app;

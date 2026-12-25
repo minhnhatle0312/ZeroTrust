@@ -38,3 +38,10 @@
 .app-security :is(.incident-confirm,.incident-conflict){border:1px solid #acd1c7;border-radius:12px;padding:20px;background:#f0f8f5;margin:20px 0;overflow-wrap:anywhere}
 .app-security .incident-action-picker>div{padding:12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 @media(max-width:600px){.app-security .incident-editor{padding:16px}.app-security .incident-editor fieldset{padding:12px}.app-security .incident-editor-buttons>button{width:100%}.app-security .incident-confirm{padding:16px}}
+
+.incident-detail .incident-hero,.incident-detail .incident-card,.incident-detail .incident-jump,.incident-detail .incident-jump button{border-radius:0;box-shadow:none}
+.incident-detail .incident-jump{gap:6px;border-bottom:1px solid #a8b8ca}
+.incident-detail .incident-jump button{border:0;border-bottom:3px solid transparent;background:transparent;color:inherit}
+.incident-detail .incident-jump button:is(:hover,:focus-visible){border-bottom-color:#168081}
+.incident-detail .incident-card{border:0;border-top:2px solid #96adbc}
+.incident-detail .incident-facts>div{border-bottom:1px solid #96adbc55;padding-bottom:10px}

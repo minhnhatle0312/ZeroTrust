@@ -1,4 +1,4 @@
-import {test} from 'node:test';
+import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,webcrypto} from 'node:crypto';
 import {captureScan,scanInTab,clearScan,mobileOrigin,qrFor,inspectScan,linkPhone,readLinkState,deviceMessage,sessionIdentity,states} from '../web-unified/src/device-enrollment.mjs';
@@ -6,6 +6,9 @@ import {deviceKeyStore} from '../web-unified/src/device-key-store.mjs';
 import {navigation,resolveRoute,safeReturnRoute} from '../web-unified/src/routes.mjs';
 import {createAuthController,rememberSection,takeSection} from '../shared/auth-controller.mjs';
 const origin='https://device.example.test',ref='A'.repeat(43),nonce='B'.repeat(42)+'A';
+const previousStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+before(()=>{const values=new Map();Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}});});
+after(()=>{if(previousStorage)Object.defineProperty(globalThis,'localStorage',previousStorage);else delete globalThis.localStorage;});
 const settings={publicOrigin:origin,currentOrigin:origin,identityUrl:'https://iam.example.test',apiUrl:'/api'};
 function tab(hash='#r='+ref){
  const data=new Map(),win={location:{pathname:'/enroll',origin,search:'',hash},

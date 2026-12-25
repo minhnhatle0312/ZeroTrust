@@ -1,12 +1,19 @@
 # ZeroTrust — Nhịp Workspace và Nhịp Security
 
-## Báo cáo tổng kết đồ án — 15/12/2026
+## Phòng vệ theo phiên
 
-- [Bản Word](word/BaoCaoDoAnCuoiKy_LeMinhNhat_NguyenMinhTuan.docx) và [bản PDF](word/BaoCaoDoAnCuoiKy_LeMinhNhat_NguyenMinhTuan.pdf).
-- Bổ sung phân tích an ninh mạng, STRIDE, đối chiếu rủi ro API, 16 kịch bản tái lập và hướng dẫn xử lý sự cố.
-- [Kết quả mới](word/minh_chung/tong_ket/an_ninh_20261215/results.json): 237/237 ca Node trên 16 tệp; 3 bộ browser cô lập đạt. Không phải nghiệm thu iPhone/LDAP/SSO thật hoặc chứng nhận tuân thủ OWASP.
-- Chạy lại kiểm thử: `python word/collect_final_security.py`. Dựng Word: `python word/build_final_report.py`; cập nhật mục lục và xuất PDF bằng Microsoft Word: `powershell -NoProfile -File word/validate_final_report.ps1`. Cần Python với python-docx/Pillow, dependencies Node và Microsoft Word trên Windows.
-- Minh chứng đã lọc nằm trong `word/minh_chung/tong_ket`; log thô và dữ liệu runtime không đưa lên Git. Biểu mẫu ZIP HUTECH chưa tải được do HTTP 403; giới hạn đối chiếu mẫu được ghi ở Phụ lục D.
+Trong Nhịp Security, chọn **Phòng vệ theo phiên** để xem sáu quy tắc phát hiện, giới hạn ghi quản trị theo phiên và kiểm tra toàn vẹn nhật ký. [Cách trình bày, API và giới hạn](docs/PHONG_VE_PHIEN.md) · [Kết quả kiểm thử cô lập](word/minh_chung/tong_ket/phong-ve-phien.txt).
+
+## Tự quay trên laptop
+
+Mở [localhost:15175](http://localhost:15175), đăng nhập bằng vai trò admin hoặc auditor, nhấn **Ctrl + K**, gõ **tong quan bao mat** và nhấn **Enter**. Chọn **Trình chiếu số liệu** để chuyển giữa hai bảng Truy cập và Đăng nhập & MFA. [Hướng dẫn quay một mạch](docs/KICH_BAN_QUAY_LAPTOP.md) gồm thao tác và lời dẫn khoảng 4 phút 25 giây. Nút Làm mới cập nhật dữ liệu ngay trong chế độ trình chiếu.
+
+## Báo cáo cuối kỳ
+
+- [Bản Word duy nhất](word/BaoCaoCuoiKi_ZeroTrust_LeMinhNhat_NguyenMinhTuan.docx) và [PDF cùng nội dung](word/BaoCaoCuoiKi_ZeroTrust_LeMinhNhat_NguyenMinhTuan.pdf). Năm chương dài 46 trang, tương ứng trang 8–53 trong tệp PDF 54 trang. Bảng 3.16 tổng hợp chức năng và mục kiểm chứng.
+- [Gói minh chứng](word/MinhChung_CuoiKi_ZeroTrust.zip) gồm 63 tệp. Các mục 4.14–4.16 phân tích kết quả phòng vệ theo phiên và giới hạn của việc kiểm tra nhật ký. Video 19 ca dùng danh tính mô phỏng. Mục 4.17–4.21 dùng 10 ảnh giao diện Unified trên Chrome với API mô phỏng.
+- [Tra cứu API và Docker](docs/BAO_VE_API_DOCKER.md) · [Phòng vệ theo phiên](docs/PHONG_VE_PHIEN.md) · [Kịch bản tự quay](docs/KICH_BAN_QUAY_LAPTOP.md).
+- Dựng lại bằng `node word/kiem_tra_phong_ve.cjs`, `python word/build_hutech.py --cuoi-ky`, `powershell -NoProfile -File word/export_hutech.ps1 -CuoiKy` và `python word/package_hutech.py --cuoi-ky`. Phần bổ sung của bản nộp nằm trong word/noi_dung_cuoi_ky.md.
 
 Hệ thống IAM cho Web A chấm công và Web B giám sát/điều tra bảo mật: React, Express, Keycloak/OIDC, SQLite nghiệp vụ, PostgreSQL Audit, Python Detection và LDAP federation.
 

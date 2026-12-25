@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
 import copy_dev_import_check as checks
@@ -53,8 +53,12 @@ class ImportTests(unittest.TestCase):
             replies = [(200, {'access_token': 'fixture'}), (404, None), (201, None),
                        (200, realm), (200, realm['roles']['realm'])]
             for client in realm['clients']:
-                returned = {**client, 'protocolMappers': []} if omit_mapper else client
+                returned = {**client, 'id': 'fixture-client-id'}
+                if omit_mapper:
+                    returned['protocolMappers'] = []
                 replies.extend([(200, [{'id': 'fixture-id'}]), (200, returned)])
+                if omit_mapper and client['clientId'] == 'employee-portal':
+                    replies.extend([(200, [{'id': 'basic-scope', 'name': 'basic'}]), (200, [])])
             for user in realm['users']:
                 replies.extend([(200, user), (200, [{'name': user['realmRoles'][0]}])])
             oidc = ISSUER + '/protocol/openid-connect/'
@@ -67,6 +71,48 @@ class ImportTests(unittest.TestCase):
             else:
                 self.run_mock(replies)
                 self.assertEqual(self.api.call_count, len(replies))
+
+    def test_subject_mapper_is_verified_from_basic_scope_when_not_client_local(self):
+        realm = json.loads(self.files['keycloak/realm.json'])
+        expected = next(mapper for client in realm['clients'] if client['clientId'] == 'employee-portal'
+                        for mapper in client['protocolMappers'] if mapper['name'] == 'subject')
+        client = {'id': 'fixture-client', 'protocolMappers': [
+            mapper for mapper in next(c for c in realm['clients'] if c['clientId'] == 'employee-portal')
+            ['protocolMappers'] if mapper['name'] != 'subject']}
+        get = Mock(side_effect=[
+            [{'id': 'fixture-scope', 'name': 'basic'}],
+            [{'name': 'subject', 'protocolMapper': 'oidc-sub-mapper',
+              'config': {'access.token.claim': 'true'}}],
+        ])
+        provision.verify_client_mappers({'protocolMappers': [expected]}, client, get)
+        self.assertEqual(get.call_args_list[0].args[0], '/clients/fixture-client/default-client-scopes')
+
+    def test_subject_mapper_scope_must_expose_access_token_subject(self):
+        realm = json.loads(self.files['keycloak/realm.json'])
+        expected = next(mapper for client in realm['clients'] if client['clientId'] == 'employee-portal'
+                        for mapper in client['protocolMappers'] if mapper['name'] == 'subject')
+        client = {'id': 'fixture-client', 'protocolMappers': []}
+        get = Mock(side_effect=[
+            [{'id': 'fixture-scope', 'name': 'basic'}],
+            [{'name': 'subject', 'protocolMapper': 'oidc-sub-mapper',
+              'config': {'access.token.claim': 'false'}}],
+        ])
+        with self.assertRaisesRegex(checks.guard.Stop, 'POSTCHECK_AUDIENCE'):
+            provision.verify_client_mappers({'protocolMappers': [expected]}, client, get)
+
+    def test_active_admin_requires_completed_actions_and_otp_credential(self):
+        expected = json.loads(self.files['keycloak/realm.json'])['users'][0]
+        active = {**expected, 'enabled': True, 'requiredActions': []}
+        provision.verify_user_state(expected, active, Mock(return_value=[{'type': 'otp'}]))
+        pending_password_change = {**active, 'requiredActions': ['UPDATE_PASSWORD']}
+        provision.verify_user_state(expected, pending_password_change, Mock(return_value=[{'type': 'otp'}]))
+        with self.assertRaisesRegex(checks.guard.Stop, 'POSTCHECK_USER'):
+            provision.verify_user_state(
+                {**expected, 'enabled': True, 'requiredActions': []},
+                {**active, 'requiredActions': ['CONFIGURE_TOTP']},
+                Mock(return_value=[{'type': 'otp'}]))
+        with self.assertRaisesRegex(checks.guard.Stop, 'POSTCHECK_USER'):
+            provision.verify_user_state(expected, active, Mock(return_value=[{'type': 'password'}]))
 
     def test_foreign_realm_never_authenticates(self):
         realm = json.loads(self.files['keycloak/realm.json'])

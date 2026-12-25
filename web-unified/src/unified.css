@@ -1,1 +1,13 @@
 .shell-sidebar nav{overflow-y:auto;min-height:0}.shell-sidebar{max-height:100dvh}.shell-body{min-width:0}.auth-protected>main{padding:24px}.shell-header-actions{flex-wrap:wrap}@media(max-width:760px){.shell-breadcrumb{min-width:0;overflow-wrap:anywhere}}
+.shell.app-workspace .admin-home .workspace-welcome{background:radial-gradient(ellipse at 90% 110%,#bfe4c7,transparent 58%),linear-gradient(115deg,#f2faea,#dbefe6);border:1px solid #cfe4d5;border-radius:24px}
+:root[data-theme=dark] .shell.app-workspace .admin-home .workspace-welcome{background:linear-gradient(115deg,#17362e,#214638);border-color:#436359}
+:root[data-theme=dark] .shell .admin-home .workspace-welcome :is(h2,p){color:#e6f5e8}
+.shell .zt-command>p{font-size:13px;color:var(--muted);margin:14px 0 8px}
+.shell .zt-command .ui-command-list button:focus-visible{outline:2px solid var(--brand);outline-offset:-3px;background:var(--mint);border-radius:10px}
+.shell .shell-sidebar nav button.active{box-shadow:inset 3px 0 currentColor}
+.shell .shell-sidebar nav{scrollbar-width:thin;scrollbar-gutter:stable}
+.shell :is(button,a,select):focus-visible{outline:3px solid #2887ce;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  .shell :is(button.ui-stat,button.ui-feature){transition:transform .16s ease,box-shadow .16s ease}
+  .shell :is(button.ui-stat,button.ui-feature):hover{transform:translateY(-2px);box-shadow:0 7px 22px #213e5d16}
+}

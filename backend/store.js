@@ -135,8 +135,8 @@ function openStore(filename,{initialize=true,existingOnly=false}={}) {
     all(sql, ...args) { return db.prepare(sql).all(...args); },
     run(sql, ...args) { return db.prepare(sql).run(...args); },
     tx(fn) { db.exec('BEGIN IMMEDIATE'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } },
-    notify({userId=null,audience='personal',title,body,section='overview',time=new Date().toISOString()}) {
-      this.run('INSERT INTO notifications(id,user_id,audience,title,body,section,created_at) VALUES(?,?,?,?,?,?,?)',randomUUID(),userId,audience,title,body,section,time);
+    notify({id=randomUUID(),userId=null,audience='personal',title,body,section='overview',time=new Date().toISOString()}) {
+      this.run('INSERT INTO notifications(id,user_id,audience,title,body,section,created_at) VALUES(?,?,?,?,?,?,?)',id,userId,audience,title,body,section,time);
     },
     alert({actorId=null,username='anonymous',kind,severity='medium',time=new Date().toISOString(),evidence=null}) {
       const old=this.one("SELECT id FROM alerts WHERE actor_id IS ? AND username=? AND kind=? AND status IN ('open','reviewing') AND updated_at>? AND updated_at<=? ORDER BY updated_at DESC LIMIT 1",actorId,username,kind,new Date(new Date(time).getTime()-600000).toISOString(),new Date(new Date(time).getTime()+600000).toISOString());
@@ -144,7 +144,7 @@ function openStore(filename,{initialize=true,existingOnly=false}={}) {
       if(old)this.run("UPDATE alerts SET count=count+1,version=version+1,last_observed_at=MAX(COALESCE(last_observed_at,created_at),?),updated_at=MAX(updated_at,?),severity=CASE WHEN severity='high' OR ?='high' THEN 'high' ELSE severity END WHERE id=?",time,time,severity,id);
       else {
         this.run('INSERT INTO alerts(id,actor_id,username,kind,severity,created_at,updated_at,detected_at,last_observed_at) VALUES(?,?,?,?,?,?,?,?,?)',id,actorId,username,kind,severity,time,time,new Date().toISOString(),time);
-        this.notify({audience:'security',title:kind,body:'Tài khoản: '+username,section:'alerts',time});
+        this.notify({id,audience:'security',title:kind,body:'Tài khoản: '+username,section:'alerts',time});
       }
       if(evidence){if(!['events','identity_events'].includes(evidence.source))throw Error('Invalid alert evidence source');this.run('INSERT OR IGNORE INTO alert_evidence(alert_id,source,event_id) VALUES(?,?,?)',id,evidence.source,String(evidence.id));}
       return id;

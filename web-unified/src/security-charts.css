@@ -1,0 +1,77 @@
+.zt-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-block:24px;font-variant-numeric:tabular-nums}
+.zt-charts>article.ui-panel{margin:0;border-radius:18px}
+@media(max-width:1024px){.shell-content .zt-charts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:755px){.zt-charts{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:756px) and (max-height:820px){
+  .zt-screen .zt-board{padding:16px 24px}
+  .zt-screen .zt-banner{padding:18px 28px}
+  .zt-screen .zt-charts{gap:12px;margin:14px 0 0}
+  .zt-screen .zt-charts article.ui-panel{padding:16px 20px;gap:10px}
+  .zt-screen .zt-sequence{height:32px}
+}
+.zt-charts header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.zt-charts :is(h2,h3){margin:0 0 5px;font-size:18px}
+.zt-charts small{font-size:13px;color:#50657b;display:block;font-weight:500}
+.zt-charts select{font:inherit;border:1px solid #c8d6e2;padding:9px;border-radius:12px;background:white;color:#243c56}
+.zt-charts article.ui-panel{display:grid;gap:16px;padding:22px;background:radial-gradient(ellipse at top right,#e1f5f4,transparent 57%),white}
+.zt-charts article+article.ui-panel{background:radial-gradient(ellipse at top right,#efeaff,transparent 57%),white}
+.zt-charts button{justify-self:start;align-self:end}
+.zt-split{display:flex;align-items:center;justify-content:space-around;gap:16px;flex-wrap:wrap}
+.zt-ring,.zt-ring strong{display:grid;place-content:center;text-align:center;border-radius:50%;width:142px;height:142px}
+.zt-ring strong{background:white;width:112px;height:112px;font-size:23px;color:#193651}
+.zt-key,.zt-bars>div{display:grid;align-items:center;gap:10px;font-size:14px;grid-template-columns:10px 1fr 3ch;padding-block:5px}
+.zt-key i{width:10px;height:10px;border-radius:50%}
+.zt-bars>div{grid-template-columns:98px 1fr 3ch}
+.zt-charts b{text-align:right}
+.zt-bars :is(span,i){display:block;border-radius:8px;height:10px;background:#ebeff6}
+@media(forced-colors:active){.zt-ring{border:1px solid}}
+.shell.app-security .security-welcome.zt-hero,.zt-banner{
+  background:radial-gradient(ellipse at 90% 135%,#197c92,transparent 54%),linear-gradient(112deg,#122644,#254881);
+  border-radius:22px;color:white
+}
+.shell.app-security .zt-hero h2{font-size:clamp(23px,2.5vw,38px);line-height:1.18;margin:14px 0 6px}
+.zt-hero-tools,.zt-controls,.zt-confirm{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.shell.app-security .zt-hero-tools .ui-button,.zt-screen button{background:#f4fbff;color:#183b65;border:1px solid transparent;min-height:42px;padding:10px 16px;border-radius:12px;font-weight:600;line-height:1.3;cursor:pointer}
+.shell.app-security .zt-hero-tools .ui-button:last-child,.zt-controls button:last-child{background:#132b5070;color:white;border:1px solid #abc6e0}
+.zt-screen button:hover,.shell.app-security .zt-hero-tools button:hover{box-shadow:0 0 0 3px #70d8db}
+.zt-screen button:disabled{opacity:.6;cursor:wait}
+dialog.zt-screen{margin:0;padding:0;border:none;width:100%;height:100%;max-width:none;max-height:none;background:var(--canvas,#eff4fa);color:var(--ink,#16304c);overflow:auto;overscroll-behavior:contain}
+.zt-screen::backdrop{background:#122644}
+.zt-switch{margin:14px 0 0;display:inline-flex;gap:4px;background:var(--paper);padding:4px;border-radius:16px;border:1px solid var(--line)}
+.zt-screen .zt-switch button{min-height:36px;padding:8px 14px;color:var(--ink);background:transparent}
+.zt-screen .zt-switch button[aria-pressed=true]{background:#21549b;color:white}
+.zt-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,206px),1fr));gap:14px;margin:16px 0}
+.zt-metrics>div,.zt-identity article{border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:18px;min-width:0}
+.zt-metrics strong{font-size:clamp(22px,2vw,34px);display:block;margin:6px 0;font-variant-numeric:tabular-nums}
+.zt-metrics small,.zt-identity p{color:var(--muted);font-size:14px}
+.zt-identity h2{margin:0;font-size:18px}
+.zt-identity p{margin:6px 0 12px}
+.zt-legend,.zt-days{display:flex;gap:14px;font-size:13px}
+.zt-legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.zt-legend span:first-child:before,.zt-column i:last-child{background:#108576}
+.zt-legend span:last-child:before,.zt-column i:first-child{background:#d24763}
+.zt-days{margin-top:14px;overflow-x:auto;text-align:center;gap:6px}
+.zt-days>div{flex:1;min-width:70px;font-variant-numeric:tabular-nums}
+.zt-column{height:clamp(90px,17vh,220px);display:flex;flex-direction:column;justify-content:end;border-bottom:1px solid var(--line);margin:8px 0}
+.zt-column i{display:block;width:min(64%,54px);margin-inline:auto;border-radius:4px}
+body:has(.zt-screen[open]){overflow:hidden}
+.zt-board{max-width:1380px;margin:auto;padding:clamp(12px,2.2vw,36px)}
+.zt-banner{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:clamp(18px,2.4vw,38px);flex-wrap:wrap}
+.zt-banner h1{font-size:clamp(24px,3vw,40px);margin:5px 0;color:white}
+.zt-banner small{letter-spacing:.14em;color:#9aede1;font-size:12px;font-weight:700}
+.zt-banner span{font-size:14px;color:#d7e7fd}
+.zt-screen button{font-family:inherit;font-weight:600;font-size:14px}
+.zt-open{display:grid;gap:4px;font-size:14px;color:#deedfd}
+.zt-open strong{font-size:36px;color:white}
+.zt-confirm{background:#fff0ca;color:#633b02;margin-top:12px;border-radius:12px;padding:12px}
+.zt-confirm button{border:1px solid #9faec2}
+.zt-charts article.zt-trail{grid-column:1/-1}
+.zt-sequence{display:flex;gap:clamp(1px,.22vw,4px);height:42px}
+.zt-sequence span{flex:1;border-radius:4px;background:#8592a6}
+.zt-sequence .allow{background:#108576}
+.zt-sequence .deny{background:repeating-linear-gradient(135deg,#c53656 0 5px,#fa93a7 5px 7px)}
+.zt-sequence span:hover{outline:2px solid currentColor;outline-offset:1px}
+:root[data-theme=dark] .zt-charts :is(article.ui-panel,.zt-ring strong,select){background:var(--paper);color:var(--ink)}
+:root[data-theme=dark] .zt-charts small{color:var(--muted)}
+:root[data-theme=dark] .zt-bars span{background:var(--canvas)}
+@media(max-width:600px){.zt-board .zt-charts article.ui-panel{padding:14px}.zt-controls button{padding:9px}.zt-screen .zt-board{padding:12px}.zt-banner{gap:14px}.zt-hero-tools{align-items:stretch;flex-direction:column}}

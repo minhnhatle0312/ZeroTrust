@@ -1,3 +1,4 @@
+import {MeetingReminder} from './MeetingCalendar.jsx';
 import React,{Suspense,lazy,useEffect,useState} from 'react';
 const Workspace=lazy(()=>import('./Workspace.jsx'));
 const Security=lazy(()=>import('./Security.jsx'));
@@ -39,6 +40,7 @@ export default function UnifiedApp({onSignOut}){
   <Suspense fallback={<main role="status">Đang tải không gian làm việc…</main>}>{route.route==='work/devices'?<DeviceRegistryPage key={profile.id} api={api} origin={phoneOrigin} currentSession={currentSession} profile={profile} onSignOut={onSignOut}/>:
    route.route==='work/enroll'?<PhoneEnrollment key={profile.id} api={api} origin={phoneOrigin} currentSession={currentSession} profile={profile}/>:
    route.area==='security'?<Security onSignOut={onSignOut} onDenied={()=>{setProfile(null);setError('Quyền truy cập đã thay đổi.');}}/>:<Workspace onSignOut={onSignOut}/>}</Suspense>
+ <MeetingReminder key={profile.id} api={api}/>
  <SecurityLive key={'security-live:'+profile.id} api={api} profile={profile} navigate={navigate}/>
  </OwnAvatarProvider></SectionContext.Provider></FrameContext.Provider>;
 }

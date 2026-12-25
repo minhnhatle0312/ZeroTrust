@@ -25,7 +25,7 @@ test('production source graph has no legacy application imports and one identity
   if(seen.has(file))return;seen.add(file);
   assert.ok(!/[\\/]web-[ab][\\/]src[\\/]/.test(file),file);
   const source=fs.readFileSync(file,'utf8');
-  for(const match of source.matchAll(/(?:from\s*|import\s*|@import\s*)['"](\.[^'"]+)['"]/g)){
+  for(const match of source.matchAll(/(?:from\s*|import\s*(?:\(\s*)?|@import\s*)['"](\.[^'"]+)['"]/g)){
    let target=path.resolve(path.dirname(file),match[1]);
    if(!path.extname(target))target=['.jsx','.js','.mjs'].map(ext=>target+ext).find(fs.existsSync);
    assert.ok(target&&fs.existsSync(target),'Missing dependency: '+match[1]);visit(target);

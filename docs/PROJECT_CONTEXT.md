@@ -1,6 +1,236 @@
 # Ngữ cảnh tiếp quản dự án ZeroTrust
 
+## 25/12/2026 — Chỉnh trực tiếp báo cáo Word
+
+- Theo yêu cầu, chỉnh tại word/BaoCao_LeMinhNhat_NguyenMinhTuandocx.docx, không giới hạn 30 trang. Chương 3 giữ 6 sơ đồ hoạt động. Chương 4 trình bày thao tác và lợi ích theo bốn vai trò, gồm 9 hình giao diện và 5 hình minh chứng kỹ thuật. Mục 4.6 dùng kết quả kiểm thử cô lập đã có.
+- Microsoft Word phân trang 64 trang, đối chiếu đúng 142 số trang trong mục lục và danh mục. Bản PDF cũ chưa cập nhật. Không chạy lại hệ thống hoặc kiểm thử nghiệp vụ.
+
+## 23/12/2026 — Đã triển khai quản lý chấm công, QR bổ sung và PDF trên LAN
+
+- Đã cập nhật API và giao diện tại https://10.0.174.27:15443/ theo yêu cầu. Giữ nguyên gateway, cổng và cấu hình LAN. Đã xác nhận tiến trình API mới trên 13001. /health và /ready trả HTTPS 200. HTML, JavaScript chính, Workspace, pdfmake và phông chữ phục vụ qua HTTPS khớp bản build .runtime/qr-release-f7e8ed5f677f455d8a36ced9856585bd. Có lưu previous.html trong thư mục này.
+- Mở #/work/roster bằng Admin hoặc quản lý nhóm. Không dùng tài khoản thật để kiểm thử quét, duyệt đơn hay xuất dữ liệu nhân viên sau khi triển khai.
+
+
+## 23/12/2026 — Quản lý chấm công, QR bổ sung và PDF
+
+- Mục Quản lý → Quản lý chấm công (#/work/roster). GET /api/team/attendance trả danh sách theo phạm vi Admin toàn đơn vị và quản lý cùng nhóm, tối đa 31 ngày, giờ Việt Nam. Dựa trên thành viên hiện tại và lịch sử còn lưu. Không có công chưa đồng nghĩa nghỉ không phép. Phân biệt nhật ký quét thành công, ca đang mở hôm nay, thiếu giờ ra ngày trước và đơn điều chỉnh. PDF dùng pdfmake 0.2.23 tải khi xuất, Roboto nhúng, bao gồm tất cả dòng khớp bộ lọc. Build cảnh báo kích thước gói PDF và phông.
+- Chọn riêng một ngày trong 31 ngày trước hôm nay để Admin phát mã bổ sung. Máy chủ gắn ngày với mã trong attendance_supplement_codes, xác thực chữ ký kèm ngày và thiết bị chính như QR thường. POST /api/attendance/qr/scan/supplement lưu thời điểm quét thật trong attendance_supplements một lần mỗi người/ngày. Hai bảng tạo trong giao dịch khi dùng tính năng. Quét xong gửi đơn giờ vào ra và lý do. Nếu đóng biểu mẫu, dùng Đơn điều chỉnh. Luồng duyệt có sẵn thay cặp giờ của ngày đó, giữ bằng chứng quét riêng. Không tự duyệt.
+- 151 ca cô lập thành công, dùng HTTP và SQLite trong bộ nhớ. Chrome ẩn với dữ liệu giả lập kiểm tra lọc, mở QR bổ sung và tạo PDF 6 trang với 70 người. Build LAN tại .runtime/attendance-report/build. Chưa triển khai thay đổi này, cần cập nhật cả API và giao diện khi được yêu cầu. Không dùng tài khoản thật để thử.
+
+
+## 23/12/2026 — Vị trí máy Admin và bản build LAN mới
+
+- Đã xác nhận Windows cho phép vị trí, dịch vụ chạy và truy vấn thử lấy được vị trí hợp lệ. Cốc Cốc cấp quyền cho trang LAN, HTTPS cho phép geolocation cùng nguồn. Không thay đổi quyền chung, không lưu tọa độ thử.
+- Admin có nút Bật vị trí máy Admin, lấy mẫu mới với thời gian chờ dài hơn và tự đổi QR thiếu vị trí khi nhận được mẫu hợp lệ. 61 ca cô lập qua Node. Chrome ẩn với API và vị trí mô phỏng kiểm tra cấp quyền sau lúc phát mã, mã mới nhận tọa độ và tiếp tục tự đổi.
+- Đã xuất bản giao diện .runtime/qr-release-241060de47ab4dce816f7e0070d45685 lên LAN, giữ API đang chạy. /health và /ready trả 200, HTML và Workspace-CiRHYeLa.js qua HTTPS khớp bản build. Người dùng tự kiểm thử quét thực tế.
+
+
+## 23/12/2026 — Đã triển khai bản QR lên LAN
+
+- Đã xuất bản giao diện LAN và khởi động lại riêng API, giữ nguyên gateway, Keycloak, tài khoản, dữ liệu và thiết bị. Đã kiểm tra PID mới khớp hồ sơ tiến trình và cổng 13001. Kiểm tra HTTPS dùng CA dự án trả 200 cho /health, /ready, / và tệp Workspace. Nội dung HTML và Workspace trả về trùng bản build. Thư mục .runtime/qr-release-637bc1342a57417d9db165eeb4c84b0d có bản build và previous.html.
+- Chưa thực hiện lượt chấm công thật sau triển khai. Bản ghi cũ không tự bổ sung trạng thái LAN.
+
+
+## 23/12/2026 — Tách trạng thái ghi công khỏi độ chính xác GPS
+
+- Kiểm tra chỉ đọc thấy một lượt ghi công có sai số máy phát 108 m, máy quét 10,3 m, chênh lệch ước tính 48 m. Lượt thiếu tọa độ máy phát là bản ghi cũ. Không kết luận vị trí thực từ các số này.
+- Danh sách Admin hiện Đã ghi công và trạng thái cùng LAN khi xác nhận được. GPS thiếu hoặc không đủ độ chính xác chuyển vào chi tiết, kể cả bản ghi cũ. Không hiển thị số khoảng cách không đáng tin. Giữ cảnh báo đỏ quét trùng và lệch vị trí vượt 10 m cộng hai sai số. Bảng attendance_qr_position tạo khi ghi lượt hợp lệ đầu tiên, không sửa lịch sử. Máy phát giữ mẫu còn hạn khi lần lấy tiếp theo thất bại.
+- 78 ca cô lập qua Node, build riêng .runtime/qr-admin-ui/gps-build, Chrome ẩn API giả xác nhận hiển thị lịch sử, cùng LAN, hai cảnh báo đỏ và đổi mã. Chưa triển khai hay đo lại GPS hai máy.
+
+
+## 23/12/2026 — Phân biệt sai số GPS, bản tin ảnh, lịch và cảnh báo chưa đọc
+
+- Kiểm tra chỉ đọc thấy sai số máy quét 12,7 m và khoảng cách NULL vì thiếu tọa độ máy phát. Giao diện ghi rõ sai số và khoảng cách ước tính. API phân biệt máy thiếu vị trí và mạng LAN cấu hình. Không suy diễn khoảng cách từ IP. Trình duyệt thử lại ở chế độ thông thường nếu định vị chính xác thất bại, tôn trọng quyền bị từ chối. Điểm phát cập nhật ở mã kế tiếp.
+- Bản tin dùng ảnh cục bộ (nguồn trong web-unified/src/news-images/SOURCES.md), ảnh tải lên và trang đọc chi tiết. Lịch theo tháng UTC+7, phản hồi cá nhân qua /api/community/meetings/:id/reply. Bảng workspace_meeting_replies tạo khi phản hồi lần đầu. Chỉ họp thật có phản hồi. Ứng dụng đang mở kiểm tra mỗi 30 giây, nhắc trong 15 phút trước họp đã chọn tham gia. Tin và lịch minh họa không gửi nhắc.
+- SecurityLive tự ẩn thẻ sau 30 giây. Đọc thông báo hoặc mở bằng chứng trên thẻ cập nhật số chưa đọc theo người dùng, giữ nguyên trạng thái điều tra. Thông báo bảo mật mới dùng chung ID cảnh báo, bản cũ đối chiếu loại, người và thời điểm.
+- 135 ca cô lập Node qua kiểm thử. Build riêng .runtime/calendar-test/build. Chrome ẩn với API giả và đồng hồ ảo kiểm tra ảnh, đọc bài, chiều rộng 360 và 1100 px, phản hồi, nhắc và ẩn cảnh báo sau 30 giây. Chưa triển khai hoặc kiểm tra GPS trên máy thật.
+
+
+## 23/12/2026 — Kiểm tra khóa trên điện thoại và bố cục điểm QR
+
+- Kiểm tra chỉ đọc xác nhận hệ thống LAN đã đổi địa chỉ HTTPS sau lần liên kết chính. Các lần đọc trạng thái QR thành công nhưng chưa gửi ghi công, người dùng xác nhận thông báo thiết bị chính. IndexedDB tách theo địa chỉ web. Chưa kiểm tra được khóa trực tiếp trên điện thoại. Không đổi tài khoản, khóa hay thiết bị chính. Tại địa chỉ mới, dùng Thiết bị của tôi để đăng ký, liên kết trình duyệt và xác nhận chọn chính khi cần.
+- Camera kiểm tra khóa trước khi mở. Cả hai cách quét phân biệt trình duyệt thiếu khóa và thiết bị phụ. Admin thấy mã bên trái và danh sách cuộn bên phải, xếp dọc khi khung hẹp. 115 ca cô lập qua Node, build riêng .runtime/qr-admin-ui/build thành công. Chrome ẩn với API giả xác nhận bố cục 1024 và 360 px, đổi mã và cảnh báo. Chưa triển khai hay xác nhận lượt quét thật.
+
+
+## 23/12/2026 — Admin phát QR chấm công tại chỗ
+
+- Unified hiển thị điểm phát ở Tổng quan và Chấm công của Admin. Admin chọn chế độ vào hoặc ra. Mỗi QR dùng một lần, tối đa 60 giây và bị vô hiệu ngay trong giao dịch ghi công. Trang kiểm tra trạng thái mỗi giây để tự phát tiếp cùng chế độ. Nhân viên quét bằng thiết bị chính. Luồng mở liên kết khi chưa đăng nhập hoặc chưa có hồ sơ hiển thị Not Found.
+- API phát và /api/attendance/qr/monitor chỉ cho Admin. Bảng attendance_qr_log tự tạo trong giao dịch ghi đầu tiên, lưu thông tin người quét, thời điểm, thiết bị, IP và tọa độ khi có. Admin xem 100 lượt gần nhất. Cảnh báo đỏ với mã dùng lại, lượt trùng hoặc khoảng cách lớn hơn 10 m cộng sai số hai máy. Thiếu GPS hoặc sai số lớn hiển thị màu vàng. Vị trí là tín hiệu đối chiếu, không chặn ghi công. Copy-Dev vẫn cho phép nhiều cặp vào/ra theo thứ tự trong ngày.
+- 114 ca cô lập qua Node với IAM_TEST_ROOT trong .runtime, gồm SQLite trong bộ nhớ và HTTP với danh tính thử nghiệm. Chrome ẩn dùng API giả xác nhận đổi mã sau quét, hết hạn và cảnh báo đỏ. Chưa kiểm tra hai thiết bị thật, chưa khởi động lại dịch vụ hoặc triển khai.
+
+
+## 22/12/2026 — Cảnh báo IP QR, phòng riêng và bài có ảnh
+
+- Ảnh người dùng gửi cho thấy cảnh báo đổi IP so với lần quét trước. scripts/start_shared.ps1 truyền subnet gateway cho backend qua NHIP_QR_LAN_CIDR. Khi cả máy phát lẫn máy quét thuộc subnet cấu hình, thay đổi IP so với lần trước không tạo cảnh báo mức cao. Vẫn lưu IP trong sự kiện, giữ kiểm tra khóa, phiên, MFA và QR một lần. Ngoài LAN hoặc thiếu subnet vẫn kiểm tra đổi IP. Security giữ lịch sử, bỏ bật lại thông báo QR cũ hơn hai phút khi vừa mở và đóng thông báo tương ứng khi xem bằng chứng.
+- API /api/community/rooms cho phép tạo phòng với 1–30 đồng nghiệp cùng nhóm, kiểm tra thành viên và nhóm mỗi lần đọc/ghi. Các bảng workspace_rooms, workspace_members, workspace_room_messages và workspace_covers được tạo khi ghi lần đầu. Ảnh JPEG, PNG, WebP tối đa 10 MB được trình duyệt thu nhỏ, chuẩn hóa PNG tại API, tối đa 1280 px và 1 MiB. Ảnh tải riêng khi cuộn tới bài. Tin mẫu dùng minh họa SVG. Bảng tin, lịch, trò chuyện và chi tiết sự cố đổi bố cục.
+- 85/85 ca cô lập theo bộ lệnh ở mục dưới cộng backend/avatars.test.js. Build Unified thành công, PowerShell đã kiểm tra cú pháp. Chrome ẩn chạy component với API giả, kiểm tra bố cục đến 360 px, 8 tin, 4 lịch và biểu mẫu, ảnh JPEG mẫu 1400 px xem trước 1280 px. Không chạy launcher, không deploy, chưa thử QR hai máy thật. Cần chạy lại start_shared.ps1 để áp dụng backend, subnet và bản build mới.
+
+## 22/12/2026 — Workspace, diễn tập, LDAP và kiểm tra QR
+
+- Unified thêm work/news, work/meetings, work/chat và work/lab cho bốn vai trò. Có 8 bài minh họa với bìa biểu tượng, 4 lịch minh họa tính theo ngày máy chủ tại Việt Nam. Tin thật và lịch họp chung được đăng từ cả hai màn hình. API /api/community/news và /api/community/chat trong backend/community.js dùng xác thực và nhật ký hiện có. Hai bảng workspace_news và workspace_chat được tạo khi ghi lần đầu trong giao dịch. Hiển thị 100 tin mới và 100 lịch sắp tới, 80 tin nhắn gần nhất, cập nhật chat mỗi 8 giây. Phòng chung toàn đơn vị, nhắn riêng giữa hai tài khoản hoạt động cùng nhóm, lưu văn bản ở SQLite.
+- Diễn tập trên trình duyệt gồm 7 câu có chấm điểm và mô phỏng 24 tổ hợp trạng thái phiên, thiết bị, mã QR và thay đổi IP. Không gửi yêu cầu tấn công. Lịch sử đồng bộ LDAP tìm không dấu, lọc theo kết quả, chế độ, lượt cần xử lý và phân trang trong 50 lượt gần nhất.
+- Mã backend hiện có đã bỏ điều kiện khoảng cách cho QR. Bổ sung cờ locationRequired vào trạng thái mã, hiển thị chính sách từ lúc phát mã, phân biệt dịch vụ yêu cầu GPS và phản hồi cũ với kết quả ghi công. Giữ nguyên xác thực phiên, MFA, chữ ký máy chính, mã dùng một lần và cảnh báo đổi IP. Chưa xác định được nguồn lỗi trên cặp thiết bị thật. Không dùng địa chỉ IP để suy ra khoảng cách.
+- Build web-unified ra .runtime/community-final-1222 thành công. 66/66 ca cô lập đạt với node --test --experimental-test-isolation=none backend/community.test.js backend/attendance-qr.test.js backend/unified-access.test.js web-unified/src/attendance-scan.test.mjs web-unified/src/route-probe.test.mjs tests/unified.test.mjs backend/directory-errors.test.js backend/directory-schedule.test.js. Đã cập nhật kiểm tra đồ thị phụ thuộc để nhận diện import động. API kiểm thử dùng SQLite trong bộ nhớ và danh tính giả lập. Chỉ đọc phiên bản health cục bộ, chưa kiểm thử giao diện trình duyệt, quét máy thật hay đồng bộ LDAP thật. Không deploy, khởi động lại dịch vụ hoặc sửa dữ liệu vận hành.
+
+## 20/12/2026 — Bản nộp 54 trang sau rà soát
+
+- Đã bỏ hai phụ lục trùng với gói minh chứng, giữ hướng dẫn tra cứu ở mục 4.1 và DOC_TRUOC.txt. PDF xuất từ Word có 54 trang, 5 chương ở trang PDF 8–53, 24 hình, 33 bảng đánh số và 12 tài liệu tham khảo. Đã xác nhận 116 mục đúng số trang, hình cùng trang với chú thích, 63 tệp trong gói ZIP. Bản trước ở .runtime/word-review/before.zip.
+- Chỉ so khớp cục bộ với báo cáo tuần và tài liệu dự án, không sử dụng Turnitin hay công cụ nhận diện AI. Không suy ra tỷ lệ theo công cụ của trường.
+
+## 20/12/2026 — Biên tập báo cáo cuối kỳ và bổ sung minh chứng chức năng
+
+- Bản Word và PDF hiện hành trong word/BaoCaoCuoiKi_ZeroTrust_LeMinhNhat_NguyenMinhTuan.* có 56 trang, 5 chương chính 46 trang, 24 hình và 35 bảng đánh số. Bảng 3.16 ở trang PDF 31 tổng hợp 10 nhóm chức năng. Mục 4.17–4.21 dùng 10 ảnh cắt từ giao diện Chrome với API và danh tính mô phỏng ở word/minh_chung/tong_ket/giao_dien. Không dùng các ảnh này làm bằng chứng tích hợp dịch vụ thật.
+- Nguồn tạo và xuất trong word/build_hutech.py, noi_dung_cuoi_ky.md, export_hutech.ps1 và package_hutech.py. Đã đối chiếu 120 mục và số trang, 24 ảnh và danh mục trong gói MinhChung_CuoiKi_ZeroTrust.zip gồm 63 tệp. Không chạy lại hệ thống. Bản trước khi sửa lưu tại .runtime/word-edit/original.zip.
+
+## 20/12/2026 — Bản trình chiếu 35 slide chính, ưu tiên ảnh chức năng web
+
+- `word/IAM_ZeroTrust_HUTECH.pptx` thay bản 27 slide. Tất cả 35 slide đều hiện, bỏ phụ lục, liên kết và phần hỏi đáp. Thêm 14 slide ảnh chức năng ở 8, 10–13, 15, 17–19, 21–22, 26–27, 32. Ảnh mới chụp từ mã Unified bằng Chrome cô lập, dùng API và danh tính mô phỏng, không minh chứng tích hợp thật. Phân biệt màn hình mô phỏng kết quả toàn vẹn với bài thử SQLite đã lưu. Đã kiểm tra ảnh xuất PowerPoint. Bản trước lưu ở .runtime/baove/base27.pptx.
+
+## 20/12/2026 — PowerPoint tương phản cao, thay bản 28 slide
+
+- Bản hiện hành `word/IAM_ZeroTrust_HUTECH.pptx` có 21 slide chính và 6 phụ lục ẩn (22–27). Từ kết luận chọn chủ đề để phản biện. Mỗi trang có lời dẫn và câu hỏi dự kiến. Slide 2 và 11 dùng hai phần của cùng ca 11, slide 16 là ví dụ tính thời gian, slide 17–18 dùng kết quả thử cô lập riêng. Đã xuất ảnh xem bố cục bằng PowerPoint và kiểm tra liên kết nội bộ. Bản trước ở .runtime/baove/prev28.pptx. Không kiểm thử lại dịch vụ.
+
+## 20/12/2026 — PowerPoint bảo vệ cuối kỳ
+
+- `word/IAM_ZeroTrust_HUTECH.pptx` đã mở rộng lên 23 slide chính và 5 phụ lục ẩn (24–28), có nút từ slide 23 và liên kết quay lại. Mỗi slide có lời dẫn, câu hỏi phản biện dự kiến và gợi ý trả lời. Bản cũ 16 slide lưu ở .runtime/baove/original16.pptx. Bổ sung Zero Trust, Docker Copy-Dev, Keycloak, Python Detection, cảnh báo ca 11, giới hạn ghi và đối chứng hai phiên. Phân biệt ảnh đăng nhập máy chính, giao diện mô phỏng, 19 ca Chrome và 152 ca Node.js cô lập. Dùng lại minh chứng trong báo cáo cuối kỳ, không chạy lại hệ thống.
+
+## 20/12/2026 — Sổ tay tra mã khi bảo vệ
+
+- `word/SoTayBaoVe_IAM_ZeroTrust.docx` và PDF cùng tên gồm 15 trang tra cứu riêng, giữ nguyên báo cáo cuối kỳ. Trang 7–14 liệt kê 130 cặp phương thức và đường dẫn API cùng /health và /ready.
+- `word/build_code_guide.py` gọi `word/map_routes.cjs` để lấy vị trí đăng ký Express trên SQLite trong bộ nhớ với QR nhiều lượt. Khi danh mục đổi cần đối chiếu lại mô tả, thứ tự và số dòng. `word/export_code_guide.ps1` xuất PDF bằng Word. Đã đối chiếu đủ 132 dòng trong Word với danh mục và các đường dẫn trong PDF. Không gọi dịch vụ đang chạy.
+
+## 20/12/2026 — Báo cáo cuối kỳ duy nhất, 40 trang nội dung
+
+Theo yêu cầu chỉ giữ một bản, dùng word/BaoCaoCuoiKi_ZeroTrust_LeMinhNhat_NguyenMinhTuan.docx và PDF xuất cùng bản. Các tệp Word/PDF 37 và 82 trang đã được dọn sau đối chiếu SHA-256 với bản lưu cục bộ .runtime/bao-cao-truoc-bien-tap-2012.zip. Bản lưu này có cả bản 54 trang trước sửa. Không phục hồi các tệp cũ vào word. Giữ nguyên báo cáo tuần và Git index.
+
+Bản cuối do Word xuất 50 trang. Chương 1–5 nằm ở trang PDF 8–47, đánh số 1–40. Có 14 hình, 34 bảng đánh số, 19 từ viết tắt, 11 tài liệu tham khảo, 2 phụ lục. Nội dung phòng vệ ở mục 3.17–3.18, 4.14–4.16. Chạy word/kiem_tra_phong_ve.cjs trên SQLite trong bộ nhớ xác nhận 429 và 0 nhiệm vụ, 201 và 1 nhiệm vụ sau khi mô phỏng hết hạn, kiểm tra 500/503 bản ghi và phát hiện thay đổi tại số 7. MinhChung_CuoiKi_ZeroTrust.zip đã xác minh 53 tệp. Xem README để dựng lại. Không sửa dịch vụ hoặc dữ liệu thật.
+
+
+## 20/12/2026 — Phòng vệ theo phiên đã áp dụng lên localhost
+
+Người dùng đồng ý áp dụng sau kiểm thử. Đã build Unified theo origin hiện hành và khởi động lại đúng hai tiến trình backend và gateway. Không đổi cấu hình Docker, tài khoản, MFA hay schema. Chrome thật mở biểu mẫu HTTPS qua localhost:15175, issuer khớp, /health và /ready 200, xác nhận bundle và header CSP, X-Frame-Options, Permissions-Policy. Không đăng nhập hay thử gây vi phạm trên tài khoản thật.
+
+Xem docs/PHONG_VE_PHIEN.md. backend/defense.js thêm hai API chỉ cho admin/auditor, sáu quy tắc theo cửa sổ 5 phút, kiểm tra đoạn cuối tối đa 500 sự kiện và chặn ghi quản trị theo phiên khi có 5 từ chối quyền trong 300 giây. Cảnh báo RISK_WRITE_PAUSED trong backend/security-response.js. Trang #/security/defense và scripts/unified_headers.mjs. Node 152/152 cô lập với IAM_TEST_ROOT riêng, gồm 10 ca defense. Chrome bốn vai trò dùng API mô phỏng đạt. Kết quả đã lọc trong word/minh_chung/tong_ket/phong-ve-phien.txt. Báo cáo PDF và video trước đó chưa có phần mới này. Không commit hoặc push.
+
+## 20/12/2026 — Chạy thật Copy-Dev và tự quay một mạch
+
+Người dùng đã cho phép cập nhật cấu hình mạng Copy-Dev và chạy hệ thống thật, giữ MFA và dữ liệu. Đã bật 5 container sẵn có. Bản ghi PID cũ trỏ vào tiến trình khác được đổi tên riêng trong thư mục LAN sau khi kiểm tra thời điểm tạo và cổng. Không dừng tiến trình không liên quan. Đã chạy start_shared.ps1 với -ChangeNetwork cho Wi-Fi, không yêu cầu mở firewall, cài CA hay đổi chính sách phiên. Đã build lại Unified theo origin đã cập nhật vào .runtime/copy-dev-lan-build. Không chạy setup hoặc reset dữ liệu. Chưa commit/push.
+
+Kết quả thực tế trong phiên này thay thế trạng thái dừng ở mục bên dưới. Chrome sạch mở http://localhost:15175 tới biểu mẫu Keycloak HTTPS đúng origin. Hai endpoint /health và /ready, cấu hình OIDC và JS Security trả 200, issuer khớp. Chưa đăng nhập tài khoản thật hay đánh giá OTP. Dịch vụ có thể thay đổi sau phiên, cần kiểm tra lại trước khi thao tác.
+
+Ctrl K hỗ trợ tìm không dấu, mũi tên, Enter. SecurityCharts.jsx có trình chiếu tổng hợp không đưa tên, IP hoặc dữ liệu chi tiết vào nội dung bảng. GET /api/security và /api/security/analytics dùng chung dữ liệu với tổng quan. Khi mở hộp trình chiếu, tự tải lại tổng quan tạm dừng, người dùng có thể chủ động làm mới. Tài liệu docs/KICH_BAN_QUAY_LAPTOP.md ưu tiên người dùng tự quay một mạch. Chưa tạo MP4 mới.
+
+Đã kiểm tra cô lập 105/105 Node, unified-browser.cjs với bốn vai trò và hai bảng trên laptop 1366 × 768, security-charts-browser.cjs và app-spaces-browser.cjs. Playwright driver ở .runtime/ui-check-tools/playwright/driver/package, IAM_TEST_ROOT ở .runtime/record-ui-check. Ảnh tại đây dùng dữ liệu tổng hợp. Bản PDF 54 trang thuộc mốc trước khi thêm chế độ trình chiếu.
+
+## 20/12/2026 — Unified, giảm chuyển hướng đăng nhập trùng và bản cuối kỳ
+
+- Bản riêng word/BaoCaoCuoiKi_ZeroTrust_LeMinhNhat_NguyenMinhTuan.docx và PDF 54 trang, 43 trang nội dung (9–51), 14 hình và 37 bảng đánh số. Giữ bản 82 trang và HUTECH 37 trang. Dựng bằng python word/build_hutech.py --cuoi-ky, powershell -NoProfile -File word/export_hutech.ps1 -CuoiKy rồi python word/package_hutech.py --cuoi-ky. Gói MinhChung_CuoiKi_ZeroTrust.zip đã kiểm tra 52 tệp. Nguồn phần bổ sung ở docs/BAO_VE_API_DOCKER.md.
+- web-unified dùng React 19.3.1, keycloak-js 26.2.5, Vite 8.4.4, plugin React 6.3.1, esbuild 0.28.2 cho công cụ cô lập. Build vào thư mục tạm thành công. SecurityCharts dùng GET /api/security, giới hạn riêng từng mẫu. Không triển khai. Đã cập nhật bài thử unified-browser theo hợp đồng thiết bị hiện tại.
+- shared/auth-controller.mjs chặn probe hết hạn chuyển hướng đăng nhập lần hai. Sửa hướng dẫn tại Devices và giao diện login-otp.ftl, giữ nguyên chính sách, Java, client và dữ liệu. Chưa xác nhận theme với Keycloak thật hay đo tần suất OTP. Bản sửa Java ngày 18/12 chưa triển khai trong phiên này.
+- Node cô lập 105/105 (word/minh_chung/tong_ket/unified-tests.txt). Chrome cô lập đạt tests/unified-browser.cjs và tests/security-charts-browser.cjs với PLAYWRIGHT_DRIVER_PATH trỏ thư mục driver/package và IAM_TEST_ROOT trỏ thư mục tạm. CHART_SCREENSHOT tùy chọn để tạo word/minh_chung/tong_ket/security-charts.png. Không cộng gộp với bằng chứng trước.
+- Người dùng chọn tự khởi động hệ thống và đăng nhập. Lần kiểm tra cuối chưa thấy Copy-Dev chạy hay cổng 13001/15175/15443/18080. Chưa quay tài khoản thật. Xem docs/KICH_BAN_QUAY_LAPTOP.md. Chờ xác nhận cửa sổ sẵn sàng, dừng ghi khi nhập xác thực và không sử dụng dữ liệu vận hành làm fixture. Video trong gói là tư liệu cô lập ngày 18/12. Chưa commit, push hay deploy.
+
+## 19/12/2026 — Bản ĐACN 5 chương và tài liệu trình bày
+
+Ưu tiên bản word/DoAnChuyenNganh_HUTECH_LeMinhNhat_NguyenMinhTuan.docx
+và PDF cùng tên. Giữ riêng bản tổng kết 82 trang ngày 18/12. Bản biên tập có
+7 kịch bản Red Team và Blue Team, 13 hình kèm nguồn và diễn giải, 22 bảng
+đánh số, bảng từ viết tắt và 2 phụ lục. Tài liệu trình bày nằm riêng trong
+word/PhieuTrinhBay_Red_Blue.pdf. MinhChung_HUTECH.zip có 45 tệp gồm
+DanhMucHinh.csv, video, ảnh và dữ liệu đối chiếu.
+
+Ngày 19/12 chạy word/collect_defense.py, đạt 9/9 ca ứng phó và 10/10 ca QR
+với SQLite trong bộ nhớ và dữ liệu mẫu. Hai bộ đã có ở mốc 15/12.
+Tạo báo cáo bằng word/build_hutech.py rồi cập nhật 3 mục lục qua Word
+(word/export_hutech.ps1). Dùng word/package_hutech.py để đóng gói minh chứng,
+word/defense_notes.py tạo phiếu thuyết trình với PyMuPDF. Bảng ánh xạ ảnh mới
+dùng tên tệp lịch sử, không lấy số hình của bản 82 trang để tra bản này.
+Trang khoa CNTT công khai kế hoạch học kỳ và đường dẫn mẫu, gói 41411 vẫn
+trả 403. Chưa xác minh định dạng gốc hay thang điểm cụ thể của khoa.
+
+## 18/12/2026 — Báo cáo cuối kỳ mở rộng
+
+Đã cập nhật Word và PDF BaoCaoDoAnCuoiKy trong word, 82 trang PDF, 39 bảng,
+23 hình, 18 tài liệu tham khảo. word/final_defense.py bổ sung các chương 3–8.
+Chạy riêng node word/verify_final_controls.cjs, đạt 8 kiểm tra phiên và tài khoản
+với nguồn mô phỏng cùng 4 kiểm tra toàn vẹn SQLite trong bộ nhớ. backend/server.js
+đặt ttl bằng 0 cho cả hai hàm, khác mặc định 5.000 ms. Chưa đo độ trễ IAM thật.
+word/build_final_report.py đọc controls.json, kiểm tra hash nguồn và dùng bằng
+chứng tuần 10. word/package_final_evidence.py tạo word/MinhChungCuoiKy.zip
+gồm 59 tệp đã đối chiếu. Đã dùng Word cập nhật 3 mục lục và xuất PDF.
+Không chạy triển khai hay thay đổi dịch vụ. Các đợt kiểm thử không cộng gộp.
+
+## 18/12/2026 — Báo cáo tuần 10
+
+word/baocaotuan10_leminhnhat_nguyenminhtuan.docx và PDF 8 trang giữ 8 câu hỏi
+của tuần 9. word/build_week10.py dùng ảnh và kết quả video Chrome ngày 18/12,
+kèm word/minh_chung/tuan10/node.txt đã lọc từ lần chạy riêng
+`node --test-reporter=tap backend/security.test.js` (52/52 đạt).
+word/MinhChungTuan10.zip chứa video, 20 ảnh, CSV, kết quả cảnh báo, nhật ký
+và SHA256. 19/19 ca Chrome khớp mã dự kiến, 6 nhóm cảnh báo ghi nhận 12 lượt.
+Hai bộ kiểm thử cô lập có thể trùng phạm vi. Chưa nghiệm thu IAM/LDAP/LAN thật.
+
+## 18/12/2026 — Video tổng hợp PowerShell và Chrome
+
+video/Nhip-ZeroTrust-Demo.mp4 dài 528,53 giây, H.264 1440×864, 52 chương,
+không âm thanh. Tệp JSON cùng tên lưu mốc chương và số lượt kiểm thử.
+scripts/record_project_studio.py điều khiển con trỏ Windows trên cửa sổ Tk riêng,
+gửi phím tự động, gọi 16 lệnh cố định qua PowerShell và lọc kết quả (202 lượt đạt).
+Ảnh giao diện từ tài liệu dự án, các bài kiểm thử dùng dữ liệu cô lập.
+scripts/assemble_project_demo.py ghép hai đoạn với bản Chrome 19 ca đã quay.
+Đã giải mã toàn bộ và kiểm tra các khung hình mẫu. Không phải bản quay thao tác
+trực tiếp trên hệ thống vận hành hoặc trên console F12. Không cộng hai nhóm test.
+
+## 18/12/2026 — Quay lại 19 ca có chuột và bàn phím
+
+Mở video/thao-tac-2026-12-18T09-35-23-528Z/XEM_VIDEO.html để chọn từng ca.
+scripts/record_interactive_demo.cjs điều khiển Chrome bằng CDP trên trang riêng,
+chạy backend thật với SQLite trong bộ nhớ và danh tính, phiên SSO mô phỏng.
+19/19 mã phản hồi khớp dự kiến, 6 mục cảnh báo và quyền employee giữ nguyên.
+Đã chuyển WebM sang MP4 H.264 dài 4 phút 06 giây, trích ảnh nhấp chuột
+và chạy scripts/security_video_index.cjs với đường dẫn thư mục video.
+Có ảnh nhấp, gõ và kết quả cho từng ca. Không kiểm thử IAM/LAN thật.
+
+## 18/12/2026 — Video kiểm thử lỗi bảo mật cô lập
+
+Người dùng chọn quay cô lập trước. scripts/record_security_demo.cjs chạy backend thật
+với SQLite :memory:, RS256/JWT verifier thật và khóa thử; authority dùng fixture,
+không kết nối IAM/LDAP hoặc dữ liệu đang vận hành. Trang điều khiển riêng nối component
+SecurityLive vào API cảnh báo thật của fixture; cảnh báo không được dựng giả sẵn.
+5/5 ca đạt: thiếu token, sửa JWT, employee gọi admin, chèn role, Origin ngoài allowlist.
+Có 4 cảnh báo, gồm vượt quyền mức cao; quyền employee không thay đổi.
+Video WebM không âm thanh, 5 ảnh và JSON kết quả ở
+video/kiem-thu-co-lap-2026-12-18T09-22-20-909Z; mở video/XEM_VIDEO.html.
+Không phải video máy 2 hoặc hệ thống vận hành. Không commit/push/deploy.
+
+## 18/12/2026 — Sửa chặn thiết lập OTP ở lần đăng nhập đầu
+
+Đối chiếu chỉ đọc tài khoản người dùng báo lỗi: enabled=true, chưa có OTP,
+requiredActions gồm CONFIGURE_TOTP và UPDATE_PASSWORD. Luồng đang chạy có
+nhip-browser-remember REQUIRED; BrowserTrust.configuredFor trước đây yêu cầu OTP
+cho cả writer, khiến tài khoản mới bị chặn trước bước required actions.
+Đã sửa writer luôn sẵn sàng; verifier vẫn yêu cầu OTP. eligible()/remember() vẫn
+buộc hoàn tất các required actions, OTP thành công và đồng ý ghi nhớ trước khi cấp trust.
+Biên dịch Java 21 và 13 kiểm thử cô lập PASS ngoài sandbox; chưa nghiệm thu đăng nhập
+thật trên máy thứ hai. Chưa build JAR vận hành/restart/deploy, chưa đổi user/MFA/client.
+Áp dụng trên máy chính: chạy scripts/build_remembered_browser.ps1 rồi restart riêng
+zt-copy-dev-keycloak-1; người dùng mở lại trang gốc và tự đổi mật khẩu/thiết lập OTP.
+
+## 15/12/2026 — Dọn tệp sinh ra không cần giữ
+
+Theo yêu cầu người dùng, đã xóa 35 tệp không được Git theo dõi (4.023.224 byte):
+11 ảnh xem thử page*.png và contact.png trong word/final_assets, một PDF xuất tạm
+report-security-20261215.pdf có SHA256 trùng bản PDF cuối cùng, và 22 tệp cache
+Python trong scripts/tests/word. Giữ Word/PDF cuối cùng, báo cáo tuần, minh chứng,
+build-summary/layout-review, mã nguồn, dữ liệu runtime và toàn bộ thay đổi Git có sẵn.
+Không commit/push/deploy trong lượt dọn dẹp này; không thay database hoặc Docker.
+
 ## 15/12/2026 — Báo cáo tăng cường an ninh và chuẩn bị GitHub
+
+Commit đã tạo: 73fe4c5 (185 tệp). Push bị Auto Review từ chối: cần người dùng
+xác nhận cụ thể repo minhnhatle0312/ZeroTrust, nhánh test-copy-dev và payload.
+Không thử vòng qua. Chưa push; danh sách review tại word/DANH_SACH_TEP_CHO_PUSH.txt.
+Chờ xác nhận này trước lần push tiếp. Ghi chú chặn và danh sách đang nằm ngoài commit.
 
 Người dùng yêu cầu bổ sung sâu báo cáo Word, minh chứng và đẩy GitHub khi hoàn tất.
 Đã thêm mô hình tài sản/STRIDE, đối chiếu OWASP API/ASVS (không tuyên bố chứng nhận),
@@ -1560,3 +1790,13 @@ Chạy trực tiếp `node backend/operations.test.js` đạt **33/33 PASS** cho
 Đã hoàn thành `word/BaoCaoTuan6.docx` và `word/BaoCaoTuan7.docx`: mỗi tệp có 4 ảnh nhúng, 4 drawing node và không còn placeholder. Các sơ đồ/ảnh lịch sử được chú thích đúng phạm vi, không mô tả là bằng chứng runtime mới hoặc nghiệm thu LDAP/Joiner-Mover-Leaver.
 
 **Sửa tệp Word sau chèn ảnh:** Đã phục hồi hai tài liệu Tuần 6/7 khi Word báo không mở được: chuẩn hóa `w:jc` trong OpenXML để mỗi đoạn chỉ có một phần tử căn lề và thuộc tính `w:val` đúng namespace. `word/validate_reports.ps1` xác minh cả hai tài liệu: 4 drawing, 4 ảnh và 4 relationship ảnh; không còn thuộc tính `jc` sai namespace hoặc `jc` trùng. Thử mở qua Word COM chế độ chỉ đọc bị treo mà không trả vách ngăn (đã tắt đúng tiến trình Word do agent tạo), vì vậy cần người dùng mở lại bằng ứng dụng Word trên máy để xác nhận giao diện Word.
+
+### 23/12/2026 — Báo cáo đồ án IAM
+
+Đã sửa trực tiếp `word/BaoCao_LeMinhNhat_NguyenMinhTuandocx.docx` và xuất PDF cùng tên bằng Word. Chương 2 mô tả công nghệ, chương 3 trình bày triển khai, 5 sơ đồ tuần tự, 8 ảnh giao diện từ phiên Chrome quản trị trên web LAN và mục 3.8 kiểm thử API. Chương 4 trình bày tình huống theo vai trò quản trị viên, nhân viên và kiểm toán viên, không phải khảo sát người dùng. Theo yêu cầu tạm ngừng chụp mới, chỉ dùng ảnh đã có trước đó. Không chạy lại script tạo báo cáo cũ vì có thể ghi đè nội dung đã biên tập.
+
+Kiểm thử cô lập bằng Node.js với IAM_TEST_ROOT trỏ tới .runtime, chạy chung và chạy riêng từng bộ. Tổng 79/79 đạt, gồm attendance-query 3, attendance-qr 17, community 8, defense 10, device-enrollments 31 và security-response 10. Bao gồm kiểm thử mô-đun và HTTP. Không sử dụng tài khoản vận hành làm dữ liệu thử.
+
+Cập nhật tiếp báo cáo chính ngày 23/12/2026. Bổ sung lý do lựa chọn công nghệ ở chương 2, Docker Desktop, Compose, mạng và volume. Đã đối chiếu docker-compose.copy-dev.yml với docker ps cho nhóm zt-copy-dev và các cổng 18080, 18090. Không thay đổi dịch vụ. Nhóm iam-zerotrust riêng có LDAP ở trạng thái Restarting tại lần xem, không dùng làm bằng chứng triển khai cho nhóm zt-copy-dev. Chương 3 hiện có 19 hình. Hình 3.2 và 3.16 đến 3.19 là ảnh Chrome chụp các bảng kết quả đã lọc từ trạng thái container và nhật ký HTTP cục bộ của ca thử, tách khỏi ảnh web vận hành. Đã chạy lại riêng sáu bộ, 79/79 đạt. Mã tạm trong .runtime/report-main phụ thuộc cấu trúc phiên bản cũ của tệp, không chạy lại trên bản đã cập nhật.
+
+Đợt cập nhật ảnh Chrome tiếp theo ngày 23/12/2026. Báo cáo chính có 56 trang và 20 hình. Đã thay các hình 3.4, 3.6, 3.11, 3.13, 3.14 và thêm hình 3.12 từ cửa sổ Chrome ZeroTrust của người dùng. Sáu ảnh được lưu trong word/Anh_Chrome_ZeroTrust.zip. Hình kết quả HTTP hiện ở 3.17 đến 3.20. Đã đối chiếu 129 mục với số trang PDF.

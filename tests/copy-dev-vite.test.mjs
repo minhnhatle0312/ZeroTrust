@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {copyDevConfig} from '../deploy/copy-dev/vite-config.mjs';
 
 function withEnv(app, transform, body) {
-  const root = path.resolve('D:/ZeroTrust - Copy');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const envDir = path.join(root, '.local/copy-dev', app);
   const envFile = path.join(envDir, '.env');
   const original = {existsSync: fs.existsSync, readdirSync: fs.readdirSync, readFileSync: fs.readFileSync};

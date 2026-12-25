@@ -1,12 +1,12 @@
 import {readRoute} from './security-data.mjs';
 const staff=['employee','manager','admin','auditor'],security=['admin','auditor'];
-const work=[['overview','Tổng quan','grid'],['checkin','Chấm công','clock'],['attendance','Bảng công','calendar'],['requests','Đơn điều chỉnh','file'],['profile','Hồ sơ cá nhân','users'],['access','Quyền của tôi','shield'],['devices','Thiết bị của tôi','key']];
-const securityPages=[['overview','Tổng quan bảo mật','shield'],['control','Điều hành bảo mật','shield'],['alerts','Sự cố & cảnh báo','alert'],['detection','Detection','alert'],['central-audit','Audit tập trung','shield'],['events','Nhật ký truy cập','file'],['logins','Đăng nhập','key'],['matrix','Ma trận quyền','grid'],['actions','Lịch sử xử lý','refresh'],['directory','Danh bạ LDAP','users'],['federation','Đồng bộ LDAP','refresh'],['directory-mapping','Ánh xạ LDAP','grid'],['governance','Vòng đời danh tính','users'],['access-review','Rà soát quyền','shield'],['grant-matrix','Quyền bổ sung','grid']];
+const work=[['overview','Tổng quan','grid'],['news', 'Bản tin', 'file'],['meetings', 'Lịch họp', 'calendar'],['chat', 'Trò chuyện', 'users'],['lab', 'Diễn tập bảo mật', 'shield'],['checkin','Chấm công','clock'],['attendance','Bảng công','calendar'],['requests','Đơn điều chỉnh','file'],['profile','Hồ sơ cá nhân','users'],['access','Quyền của tôi','shield'],['devices','Thiết bị của tôi','key']];
+const securityPages=[['overview','Tổng quan bảo mật','shield'],['defense','Phòng vệ theo phiên','shield'],['control','Điều hành bảo mật','shield'],['alerts','Sự cố & cảnh báo','alert'],['detection','Detection','alert'],['central-audit','Audit tập trung','shield'],['events','Nhật ký truy cập','file'],['logins','Đăng nhập','key'],['matrix','Ma trận quyền','grid'],['actions','Lịch sử xử lý','refresh'],['directory','Danh bạ LDAP','users'],['federation','Đồng bộ LDAP','refresh'],['directory-mapping','Ánh xạ LDAP','grid'],['governance','Vòng đời danh tính','users'],['access-review','Rà soát quyền','shield'],['grant-matrix','Quyền bổ sung','grid']];
 export function navigation(role){
  if(!staff.includes(role))return [];
  const item=(area,group)=>([id,label,icon])=>({id:area+'/'+id,label,icon,group});
  return [...work.map(item('work','Cá nhân')),
-  ...(['manager','admin'].includes(role)?[['team','Quản lý nhóm','users'],['approvals','Duyệt quyền','file']].map(item('work','Quản lý')):[]),
+  ...(['manager','admin'].includes(role)?[['roster','Quản lý chấm công','calendar'],['team','Quản lý nhóm','users'],['approvals','Duyệt quyền','file']].map(item('work','Quản lý')):[]),
   ...(role==='admin'?[{id:'work/users',label:'Quản trị nhân sự',icon:'users',group:'Quản lý'}]:[]),
   ...(security.includes(role)?securityPages.map(item('security','Giám sát & bảo mật')):[])];
 }
@@ -48,6 +48,6 @@ export function deniedRouteProbe(hash,role){
  if(route.allowed||!resolveRoute(hash,'admin').allowed)return null;
  if(['work/users','security/accounts','security/access-approvals'].includes(route.route))return '/api/admin';
  if(route.route.startsWith('security/'))return '/api/security';
- if(['work/team','work/approvals'].includes(route.route))return '/api/manager';
+ if(['work/roster','work/team','work/approvals'].includes(route.route))return '/api/manager';
  return null;
 }

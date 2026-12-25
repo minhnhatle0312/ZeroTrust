@@ -72,7 +72,10 @@ test('QR across two sessions records once without GPS or distance gating, even w
     const linked=await f.complete(await f.proof());assert.equal(linked.status,200);
     const credentialId=linked.body.credentialId;
     assert.equal((await f.call(f.item+'/primary',{previousPrimaryId:null})).status,200);
-    const issued=await f.call('/api/attendance/qr',{action:'check-in',location:sample},{sid:'desktop'});
+    assert.equal((await f.call('/api/attendance/qr',{action:'check-in'})).status,403);
+    assert.equal((await f.call('/api/attendance/qr/monitor',{})).status,403);
+    const admin={owner:'admin',sid:'desktop'};
+    const issued=await f.call('/api/attendance/qr',{action:'check-in',location:sample},admin);
     assert.equal(issued.status,201);assert.equal(issued.body.locationRequired,false);
     const token=issued.body.token,location=sample;
     const signature=await f.phone.signMessage(require('./attendance-qr').qrMessage(token,'employee','check-in',credentialId,location));
@@ -80,7 +83,28 @@ test('QR across two sessions records once without GPS or distance gating, even w
     const result=await f.call('/api/attendance/qr/scan/check-in',body,{sid:'phone'});
     assert.equal(result.status,201);assert.ok(result.body.record);
     assert.equal(f.store.one('SELECT count(*) n FROM attendance').n,1);
-    assert.equal((await f.call('/api/attendance/qr/scan/check-in',body)).status,403);
+    assert.equal((await f.call('/api/attendance/qr/scan/check-in',body)).status,409);
+    const monitor=await f.call('/api/attendance/qr/monitor',{token},admin);
+    assert.equal(monitor.body.qr.state,'used');
+    assert.equal(monitor.body.scans[1].username,'employee');
+    assert.match(monitor.body.scans[0].warning,/trùng/);
+    const replay=await f.call('/api/attendance/qr/status',{token},{owner:'manager'});
+    assert.equal(replay.status,409);
+    const unknown=await f.call('/api/attendance/qr/status',{token},{owner:'missing',claims:{realm_access:{roles:['employee']}}});
+    assert.equal(unknown.status,404);
+    assert.equal(unknown.body.message,'Not Found');
+    for(const action of ['check-in','check-out']){
+      const fresh=await f.call('/api/attendance/qr',{action},admin);
+      const next=fresh.body.token;
+      const signature=await f.phone.signMessage(require('./attendance-qr').qrMessage(next,'employee',action,credentialId,location));
+      const scan=await f.call('/api/attendance/qr/scan/'+action,{token:next,signature,credentialId,location});
+      if(action==='check-in'){
+        assert.equal(scan.status,409);
+        assert.equal(scan.body.code,'QR_DUPLICATE');
+        assert.equal((await f.call('/api/attendance/qr/status',{token:next})).body.qr.state,'open');
+      }else assert.ok(scan.body.record?.check_out);
+    }
+    assert.equal(f.store.one('SELECT count(*) n FROM attendance').n,1);
   });
 });
 test('device API limits active registrations to three and restores capacity after revocation',async t=>{
@@ -460,4 +484,39 @@ test('a deployed 6A.2 schema can serve the registry; enrollment requests never i
   assert.equal((await r.json()).code,'ENROLLMENT_SCHEMA_PENDING');
   assert.deepEqual(f.store.one('PRAGMA schema_version'),before);
   assert.equal((await f.request('employee',base)).status,200);
+});
+
+test('supplement QR records current proof separately and requires approval for past attendance',async t=>{
+ const f=await setup(t,punchPolicy);
+ const credentialId=(await f.complete(await f.proof())).body.credentialId;
+ assert.equal((await f.call(f.item+'/primary',{previousPrimaryId:null})).status,200);
+ const admin={owner:'admin',sid:'desktop'};
+ const day=n=>new Date(f.clock()+25200000-n*86400000).toISOString().slice(0,10);
+ const issue=n=>f.call('/api/attendance/qr',{action:'check-in',supplementDay:day(n)},admin);
+ for(const n of [0,-1,32])assert.equal((await issue(n)).status,400);
+ const make=async()=>{
+  const issued=await issue(1);assert.equal(issued.status,201);
+  const token=issued.body.token;
+  const status=await f.call('/api/attendance/qr/status',{token});
+  assert.equal(status.body.qr.action,'supplement/'+day(1));
+  const signature=await f.phone.signMessage(require('./attendance-qr').qrMessage(token,'employee',status.body.qr.action,credentialId,null));
+  return {token,credentialId,signature,location:null};
+ };
+ const scan='/api/attendance/qr/scan/supplement';
+ const body=await make();
+ assert.equal((await f.call('/api/attendance/qr/scan/check-in',body)).status,409);
+ assert.equal((await f.call(scan,body)).status,201);
+ assert.equal((await f.call(scan,body)).status,409);
+ assert.equal((await f.call(scan,await make())).status,409);
+ const report=()=>f.call('/api/team/attendance?from='+day(1),undefined,{owner:'manager',method:'GET'});
+ const before=(await report()).body;
+ assert.equal(before.records.length,0);assert.equal(before.scans.length,0);
+ assert.equal(before.supplements[0].scanned,f.clock());
+ const request=await f.call('/api/corrections',{day:day(1),checkIn:'08:00',checkOut:'17:00',reason:'Bổ sung ngày hôm qua'});
+ assert.equal(request.status,201);
+ const review=await f.call('/api/corrections/'+request.body.id,{decision:'approved',note:'Đã kiểm tra thông tin'},{owner:'manager',method:'PATCH'});
+ assert.equal(review.status,200);
+ const after=(await report()).body;
+ assert.equal(after.records.length,1);assert.equal(after.records[0].day,day(1));
+ assert.equal(after.corrections[0].status,'approved');
 });

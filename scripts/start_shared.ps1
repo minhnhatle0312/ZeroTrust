@@ -58,13 +58,15 @@ try {
 } finally { $env:COPY_DEV_LAN_ORIGIN=$previousOrigin }
 if($TrustCertificate) { Run-Checked { certutil -user -addstore Root deploy/copy-dev-lan/ca.crt } }
 $nodePath=(Get-Command node).Source
+$oldCidr=$env:NHIP_QR_LAN_CIDR
 $oldEnv=$env:IAM_BACKEND_ENV
 try {
+  $env:NHIP_QR_LAN_CIDR=$lanCidr
   $env:IAM_BACKEND_ENV=Join-Path $lanRoot 'backend.env'
   $backend=Start-Process -FilePath $nodePath -ArgumentList ('"'+(Join-Path $projectRoot 'backend\server.js')+'"') -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $lanRoot 'backend.stdout.log') -RedirectStandardError (Join-Path $lanRoot 'backend.stderr.log')
   $gateway=Start-Process -FilePath $nodePath -ArgumentList ('"'+(Join-Path $projectRoot 'scripts\copy_dev_gateway.mjs')+'" --lan') -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $lanRoot 'gateway.stdout.log') -RedirectStandardError (Join-Path $lanRoot 'gateway.stderr.log')
   @{backend=@{id=$backend.Id;start=$backend.StartTime.ToUniversalTime().Ticks};gateway=@{id=$gateway.Id;start=$gateway.StartTime.ToUniversalTime().Ticks}} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $lanRoot 'processes.json')
-} finally { $env:IAM_BACKEND_ENV=$oldEnv }
+} finally { $env:IAM_BACKEND_ENV=$oldEnv; $env:NHIP_QR_LAN_CIDR=$oldCidr }
 if($OpenFirewall) {
   Get-NetFirewallRule -Name 'Nhip-CopyDev-HTTPS-LAN' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
   New-NetFirewallRule -Name 'Nhip-CopyDev-HTTPS-LAN' -DisplayName 'Nhip HTTPS LAN - selected interface only' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 15443 -LocalAddress $lanAddress -RemoteAddress $lanCidr -InterfaceAlias $InterfaceAlias -Profile Any -Program $nodePath | Out-Null
