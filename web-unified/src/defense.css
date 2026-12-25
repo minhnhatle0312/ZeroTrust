@@ -1,0 +1,30 @@
+.def-center{display:grid;gap:18px;min-width:0;font-variant-numeric:tabular-nums}
+.def-center :is(h2,h3,p){margin:0;line-height:1.5}
+.def-center h2{font-size:19px}
+.def-center h3{font-size:17px}
+.def-center p,.def-center label,.def-center summary{color:var(--muted);font-size:14px}
+.def-center .def-banner,.def-center .def-heading,.def-center .def-integrity{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.def-banner{background:radial-gradient(ellipse at 96% 120%,#147c88,transparent 55%),linear-gradient(120deg,#112748,#265591);border-radius:20px;padding:26px;color:white}
+.def-center .def-banner h2{font-size:clamp(22px,2.3vw,32px);color:#fff;margin:6px 0}
+.def-center .def-banner p{color:#d4e5ff}
+.def-banner small{letter-spacing:.09em;color:#a5f1de}
+.def-center .def-banner button{background:white;color:#163560}
+.def-grid,.def-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,292px),1fr));gap:14px}
+.def-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,204px),1fr))}
+.def-stats>div,.def-center .ui-panel{background:var(--paper);border:1px solid var(--line);margin:0;border-radius:16px;padding:19px;min-width:0}
+.def-stats>div{color:var(--muted);font-size:14px}
+.def-stats strong{display:block;font-size:26px;color:var(--ink);margin-bottom:4px}
+.def-center .def-heading small{font-size:11px;font-weight:700;letter-spacing:.06em}
+.def-heading b{font-size:12px;color:var(--ink);background:var(--mint);border-radius:12px;padding:5px 9px}
+.def-grid h3{margin:14px 0 5px}
+.def-grid details{border-top:1px solid var(--line);padding-top:12px;margin-top:15px}
+.def-grid summary{cursor:pointer;color:var(--brand);font-weight:600}
+.def-grid details>*+*{margin-top:12px}
+.def-note,.def-result{background:var(--mint);border-radius:14px;padding:16px;font-size:14px;line-height:1.6}
+.def-center .def-integrity>div:first-child{flex:1 1 350px}
+.def-center .def-integrity h2{margin-bottom:6px}
+.def-integrity .def-result{flex-basis:100%}
+.def-result[data-ok=false]{border-left:4px solid #dc9426}
+.def-grid [data-level=high] b{background:#ffdfdf;color:#8f1737}
+.def-grid [data-level=medium] b{background:#fce7b8;color:#7e4400}
+.def-center [role=alert]{border-left:4px solid #c94759;padding:12px}

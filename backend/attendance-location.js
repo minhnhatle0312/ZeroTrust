@@ -16,7 +16,7 @@ function distanceMeters(a,b) {
   return 2*6371008.8*Math.asin(Math.sqrt(Math.min(1,h)));
 }
 
-function assessLocation(site,sample,time,reject) {
+function sampleStatus(sample,time,reject) {
   if (sample == null) return {decision:'unavailable',validUntil:Infinity};
   if (!coords(sample) || !Number.isFinite(sample.accuracy) || sample.accuracy < 0 ||
       !Number.isSafeInteger(sample.timestamp) || sample.timestamp < 0 || Object.keys(sample).length !== 4) {
@@ -25,9 +25,15 @@ function assessLocation(site,sample,time,reject) {
   // A browser estimate is an indication, even when its reported circle fits the site.
   if (sample.timestamp > time || time-sample.timestamp >= freshness) return {decision:'stale',validUntil:Infinity};
   if (sample.accuracy === 0) return {decision:'uncertain',validUntil:Infinity};
+  return null;
+}
+
+function assessLocation(site,sample,time,reject) {
+  const invalid=sampleStatus(sample,time,reject);
+  if(invalid)return invalid;
   const distance=distanceMeters(site,sample), error=sample.accuracy+site.uncertainty;
   if (distance-error > radius) return {decision:'outside',validUntil:Infinity};
   if (distance+error > radius) return {decision:'uncertain',validUntil:Infinity};
   return {decision:'within',validUntil:sample.timestamp+freshness};
 }
-module.exports = {validateSite,distanceMeters,assessLocation};
+module.exports = {sampleStatus,validateSite,distanceMeters,assessLocation};

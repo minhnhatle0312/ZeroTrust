@@ -43,11 +43,36 @@ test('concurrent start calls initialize the adapter once',async()=>{
 test('login explicitly delegates to Keycloak and never grants access on callback promise alone',async()=>{
   const f=fixture();await f.controller.start();await f.controller.login();assert.equal(f.calls.at(-1)[0],'login');assert.equal(f.controller.state.status,'authenticating');assert.equal(f.controller.state.authorized,false);
 });
+test('a late identity check after timeout cannot redirect a second time',async()=>{
+  let checks=0,finish,redirects=0;
+  const controller=createAuthController({
+    keycloak:{init:async()=>false,login:async()=>{redirects++;}},
+    checkIdentity:()=>++checks===2?new Promise(resolve=>{finish=resolve;}):Promise.resolve(),
+    timeout:15,
+  });
+  await controller.start();
+  await controller.login();
+  assert.equal(controller.state.status,'unavailable');
+  await controller.login();
+  finish();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(redirects,1);
+  assert.equal(controller.state.authorized,false);
+});
 test('login transport failure becomes recoverable unavailable state',async()=>{
   const f=fixture();await f.controller.start();f.keycloak.login=async()=>{throw Error('detail');};await f.controller.login();assert.equal(f.controller.state.status,'unavailable');
 });
 test('MFA or required actions are handled at Keycloak, never accepted locally',async()=>{
   for(const code of ['MFA_SETUP_REQUIRED','REQUIRED_ACTION_PENDING']){const f=fixture({authenticated:true,probe:async()=>{throw {code,status:403};}});await f.controller.start();assert.equal(f.controller.state.status,'required');assert.equal(f.controller.state.authorized,false);}
+});
+test('step-up keeps level two and a one-hour max age without forcing every ordinary login',async()=>{
+  const f=fixture({authenticated:true,probe:async()=>{throw {code:'MFA_ASSURANCE_REQUIRED',status:403};}});
+  await f.controller.start();
+  await Promise.all([f.controller.login(),f.controller.login()]);
+  assert.deepEqual(f.calls.filter(([action])=>action==='login'),[
+    ['login',{redirectUri:'https://app.example.test/a/',acrValues:'2',maxAge:3600}]
+  ]);
+  assert.equal(f.controller.state.authorized,false);
 });
 test('expired, revoked and ended sessions close application access',async()=>{
   for(const code of ['INVALID_TOKEN','SESSION_REVOKED','SSO_SESSION_ENDED']){const f=fixture({authenticated:true});await f.controller.start();f.controller.session({state:'ended',code});assert.equal(f.controller.state.status,'expired');assert.equal(f.controller.state.authorized,false);}

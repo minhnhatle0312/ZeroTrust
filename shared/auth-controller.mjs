@@ -30,7 +30,7 @@ export function createAuthController({keycloak,probe,checkIdentity=async()=>{},a
   const callbackUri=fixedCallback ?? redirectUri;
   let state={status:'checking',authorized:false,message:''},initialized=false,started=false,disposed=false,version=0,logoutPending=false;
   function set(update) {if(!disposed){state={...state,...update};notify(state);}}
-  function fail(error) {const failure=authFailure(error);set({...failure,authorized:failure.status==='unavailable'&&state.authorized});}
+  function fail(error) {const failure=authFailure(error);set({...failure,unregistered:error?.code==='UNREGISTERED',authorized:failure.status==='unavailable'&&state.authorized});}
   async function signOut() {
     if(disposed||['authenticating','signing-out'].includes(state.status))return;
     version++;logoutPending=true;
@@ -78,17 +78,23 @@ export function createAuthController({keycloak,probe,checkIdentity=async()=>{},a
       if(disposed||['checking','authenticating','signing-out'].includes(state.status))return;
       if(!initialized){reload();return;}
       const previousStatus=state.status;
-      version++;
+      const current=++version;
       set({status:'authenticating',message:''});
       try {
         await withDeadline(async()=>{
           await checkIdentity();
+          // A late probe must not start a second redirect after retry or navigation.
+          if(disposed||current!==version||state.status!=='authenticating')return;
           const options={redirectUri:callbackUri};
           if(previousStatus==='required') {options.acrValues='2';options.maxAge=3600;}
           await keycloak.login(options);
         },timeout);
       }
-      catch {set({status:'unavailable',message:'Chưa chuyển được đến Keycloak. Hãy kiểm tra kết nối rồi thử lại.'});}
+      catch {
+        if(disposed||current!==version)return;
+        version++;
+        set({status:'unavailable',message:'Chưa chuyển được đến Keycloak. Hãy kiểm tra kết nối rồi thử lại.'});
+      }
     },
     logout:signOut,
     async retry() {

@@ -16,7 +16,9 @@ import {GovernancePanel,AccessApprovals} from '../../shared/governance.jsx';
 import {IncidentDetail,IncidentList,EventIncidentLinks} from './IncidentWorkspace.jsx';
 import {incidentRoute,readRoute,states,takeIncidentRoute} from './security-data.mjs';
 import './security.css';
+import SecurityCharts,{Presentation} from './SecurityCharts.jsx';
 import ControlCenter from '../../shared/ControlCenter.jsx';
+import Defense from './Defense.jsx';
 
 const API=import.meta.env.VITE_API_URL;
 const PORTAL='#/work/overview';
@@ -27,6 +29,8 @@ export default function App({onDenied,onSignOut=()=>keycloak.logout({redirectUri
   const [profile,setProfile]=useState(null),[data,setData]=useState({alerts:[],events:[],actions:[],openCount:0}),[users,setUsers]=useState([]),[identity,setIdentity]=useState(null);
   const [listOrigin,setListOrigin]=useState('sqlite');
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[toast,setToast]=useState(null),[modal,setModal]=useState(null),[updated,setUpdated]=useState(null),[autoRefresh,setAutoRefresh]=useState(true),[authEnded,setAuthEnded]=useState(false);
+  const [presenting,setPresenting]=useState(false);
+  useEffect(()=>{if(section!=='overview')setPresenting(false);},[section]);
   const sequence=useRef(0),isAdmin=profile?.role==='admin';
   const openIncident=(origin,id)=>navigate(incidentRoute(origin,id));
   const eventLinks=id=><EventIncidentLinks key={id} api={api} eventId={id} onOpen={openIncident}/>;
@@ -42,13 +46,14 @@ export default function App({onDenied,onSignOut=()=>keycloak.logout({redirectUri
     finally{if(seq===sequence.current)setLoading(false);}
   }
   useEffect(()=>{load();return()=>{sequence.current++;};},[]);
-  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),8000);return()=>clearTimeout(timer);},[toast]);
+  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),30000);return()=>clearTimeout(timer);},[toast]);
   useEffect(()=>{if(!autoRefresh)return;const timer=setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('dialog[open]'))load(true);},20000);return()=>clearInterval(timer);},[autoRefresh]);
   const items=[
     {id:'control',label:'Điều hành bảo mật',icon:'shield',group:'Giám sát & xử lý',description:'Phân công, đối soát danh tính, khôi phục thiết bị và nhiệm vụ quản trị'},
     {id:'overview',label:'Tổng quan',icon:'grid',group:'Không gian quản trị',description:'Công việc ưu tiên và tình trạng hệ thống'},
     {id:'functions',label:'Tất cả chức năng',icon:'search',group:'Không gian quản trị',description:'Tìm nhanh công cụ bạn cần'},
     {id:'alerts',label:'Cảnh báo',icon:'alert',count:data.openCount,group:'Giám sát & xử lý',description:'Tra cứu bằng chứng và lịch sử điều tra',tone:'amber'},
+    {id:'defense',label:'Phòng vệ theo phiên',icon:'shield',group:'Giám sát & xử lý',description:'Tương quan hành vi và kiểm tra tính toàn vẹn nhật ký',tone:'blue'},
     {id:'detection',label:'Python Detection',icon:'alert',group:'Giám sát & xử lý',description:'Phân tích bất thường và đánh giá nhãn độc lập',tone:'purple'},
     {id:'central-audit',label:'Audit PostgreSQL',icon:'shield',group:'Giám sát & xử lý',description:'Tra cứu tập trung, cảnh báo và collector',tone:'mint'},
     {id:'events',label:'Nhật ký truy cập',icon:'file',group:'Giám sát & xử lý',description:'Tra cứu, lọc và xuất nhật ký truy cập',tone:'blue'},
@@ -84,13 +89,27 @@ export default function App({onDenied,onSignOut=()=>keycloak.logout({redirectUri
     <div className="ui-page-heading"><div><p className="ui-eyebrow">NHỊP SECURITY · {isAdmin?'KHÔNG GIAN QUẢN TRỊ':'KHÔNG GIAN KIỂM TOÁN'}</p><h1>{incident?'Hồ sơ sự cố bảo mật':section==='matrix'?'Ma trận quyền truy cập':titles[section] || items.find(item=>item.id===section)?.label || titles.overview}</h1><p>{incident?'Đối chiếu dữ liệu ghi nhận, nhận định điều tra và kết quả kiểm chứng.':section==='matrix'?'Đối chiếu tài khoản, vai trò và điều kiện truy cập tài nguyên.':subtitles[section] || items.find(item=>item.id===section)?.description}</p></div><div className="ops-live-status"><label><input type="checkbox" checked={autoRefresh} onChange={e=>setAutoRefresh(e.target.checked)}/> Tự cập nhật 20 giây</label><div className="security-updated"><Icon name="refresh" size={15}/><span>Tổng quan cập nhật<strong>{updated?dateTime(updated):'Đang kết nối…'}</strong></span></div></div></div>
     {incident&&<IncidentDetail key={route} api={api} origin={incident.origin} id={incident.id} canManage={isAdmin} profile={profile} users={users} onManageAccount={manage} onBack={()=>{setListOrigin(incident.origin);navigate('alerts');}}/>}
     {section==='overview'&&<>
-      <section className="security-welcome"><div><Badge tone="green"><i className="status-dot"/>Danh tính đã xác thực</Badge><h2>{isAdmin?'Mọi việc cần làm.\nTrong một không gian.':'Quan sát rõ ràng.\nKiểm toán có căn cứ.'}</h2><p>{isAdmin?'Ưu tiên cảnh báo, kiểm tra tài khoản và theo dõi từng thao tác xử lý.':'Đối chiếu cảnh báo, truy vết hoạt động và theo dõi kết quả điều tra.'}</p><button className="ui-button" onClick={()=>navigate('alerts')}>Xem cảnh báo cần xử lý<Icon name="arrow" size={17}/></button></div><div className="security-welcome-art" aria-hidden="true"><div className="security-orbit"/><div className="security-orbit second"/><span><Icon name="shield" size={64}/></span><i className="security-art-tag"><Icon name="check" size={14}/>Truy cập được kiểm soát</i></div></section>
+      <section className="security-welcome zt-hero"><div>
+        <Badge tone="green"><i className="status-dot"/>Danh tính đã xác thực</Badge>
+        <h2>{data.openCount?data.openCount+' cảnh báo cần xem xét':'Hiện không có cảnh báo mở'}</h2>
+        <p>Đối chiếu các quyết định truy cập và mức độ cảnh báo gần đây.</p>
+        <div className="zt-hero-tools">
+          <button className="ui-button" onClick={()=>navigate('alerts')}>Xem cảnh báo<Icon name="arrow" size={17}/></button>
+          <button className="ui-button" onClick={()=>setPresenting(true)}><Icon name="grid" size={17}/>Trình chiếu số liệu</button>
+        </div>
+      </div><div className="security-welcome-art" aria-hidden="true"><div className="security-orbit"/><div className="security-orbit second"/><span><Icon name="shield" size={64}/></span><i className="security-art-tag"><Icon name="check" size={14}/>Truy cập được kiểm soát</i></div></section>
       <div className="ui-stats"><StatCard value={data.openCount} label="Cảnh báo đang mở" detail="Cần xem xét và điều tra" icon="alert" tone="amber" onClick={()=>navigate('alerts')}/><StatCard value={data.events.filter(e=>e.decision==='DENY').length} label="Yêu cầu bị từ chối" detail="Trong các sự kiện đã tải" icon="shield" tone="rose" onClick={()=>navigate('events')}/><StatCard value={isAdmin?users.length:data.events.length} label={isAdmin?'Tài khoản nhân viên':'Sự kiện gần đây'} detail={isAdmin?'Trong phạm vi quản trị':'Có thể tra cứu và đối chiếu'} icon={isAdmin?'users':'file'} tone="blue" onClick={()=>navigate(isAdmin?'accounts':'events')}/><StatCard value={pending} label="Chưa đồng bộ" detail="Thao tác cần kiểm tra lại" icon="refresh" tone="purple" onClick={()=>navigate('actions')}/></div>
+      <SecurityCharts events={data.events} alerts={data.alerts} navigate={navigate}/>
       <div className="ui-section-title"><div><h2>Truy cập nhanh</h2><p>Đi thẳng đến công việc bạn cần xử lý.</p></div><button className="ui-link-button" onClick={()=>navigate('functions')}>Tất cả chức năng<Icon name="arrow" size={16}/></button></div><FeatureGrid items={items.filter(i=>['alerts','accounts','events'].includes(i.id))} onNavigate={navigate}/>
       <div className="security-overview-grid"><section className="ui-panel"><div className="ui-panel-heading"><div><h2>Cảnh báo gần đây</h2><p>Thông tin mới nhất để bắt đầu điều tra.</p></div><button className="ui-link-button" onClick={()=>navigate('alerts')}>Xem tất cả<Icon name="arrow" size={15}/></button></div>{data.alerts.length?<div className="security-alert-list">{data.alerts.slice(0,4).map(a=><button key={a.id} onClick={()=>openIncident('sqlite',a.id)}><span className={'admin-alert-icon '+a.severity}><Icon name="alert" size={19}/></span><span><strong>{a.kind}</strong><small>{a.username} · {dateTime(a.updated_at)}</small></span><Badge>{states[a.status]||a.status}</Badge><Icon name="arrow" size={15}/></button>)}</div>:<Empty title="Chưa có cảnh báo"/>}</section><IdentityCard identity={identity}/></div>
     </>}
     {section==='functions'&&<><div className="security-function-note"><Icon name="shield" size={19}/><span>{isAdmin?'Bạn có quyền quản trị và xử lý trong phạm vi được cấp.':'Bạn có quyền kiểm toán; gán nhãn và rà soát cho phép ghi theo chính sách hiện tại.'}</span></div><FeatureGrid items={items.filter(i=>!['overview','functions'].includes(i.id))} onNavigate={navigate}/><div className="ui-section-title"><h2>Không gian công việc</h2></div><FeatureGrid items={[{id:'portal',label:'Nhịp Workspace',description:'Quay lại chấm công và công việc cá nhân.',icon:'clock',href:PORTAL}]} onNavigate={navigate}/></>}
-    {section==='overview'&&<><IncidentList api={api} onOpen={openIncident} compact/><SecurityAnalytics api={api} revision={updated?.getTime()}/><SecurityInsights api={api} canManage={isAdmin} revision={updated?.getTime()} onChanged={()=>load()}/></>}
+    {section==='overview'&&<><IncidentList api={api} onOpen={openIncident} compact/>
+      <SecurityAnalytics api={api} revision={updated?.getTime()} renderSummary={presenting?remote=>
+        <Presentation events={data.events} alerts={data.alerts} openCount={data.openCount} analytics={remote}
+          updated={updated} loading={loading} error={error} refresh={()=>load()} close={()=>setPresenting(false)}/>:null}/>
+      <SecurityInsights api={api} canManage={isAdmin} revision={updated?.getTime()} onChanged={()=>load()}/></>}
+    {section==='defense'&&<Defense api={api} navigate={navigate} revision={updated?.getTime()}/>}
     {section==='detection'&&<DetectionPanel api={api} canManage={isAdmin} revision={updated?.getTime()} renderIncidentLinks={eventLinks}/>}
     {section==='central-audit'&&!incident&&<CentralAudit api={api} canManage={isAdmin} revision={updated?.getTime()} renderIncidents={()=><IncidentList api={api} initialOrigin="audit" onOpen={openIncident} revision={updated?.getTime()}/>} renderIncidentLinks={eventLinks}/>}
     {section==='matrix'&&<AccessMatrix api={api}/>}

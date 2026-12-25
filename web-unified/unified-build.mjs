@@ -39,7 +39,7 @@ export function unifiedBuild(profile, values, lan) {
     },
   });
   return {
-    root, envFile:false, envDir:false, cacheDir, plugins, define,
+    root, envDir:false, cacheDir, plugins, define,
     ...(lan && {envPrefix:[], publicDir:false}),
     resolve:{dedupe:['react','react-dom','keycloak-js'],alias:dependencyAliases},
     server:{host:'127.0.0.1',port:15175,strictPort:true,fs:{strict:true,

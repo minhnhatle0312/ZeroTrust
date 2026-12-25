@@ -73,3 +73,15 @@ scenario('manual response: missing source evidence does not allow account action
  assert.equal(result.body.code,'EVIDENCE_REQUIRED');assert.equal(f.calls.length,0);
  assert.equal(f.store.one('SELECT count(*) AS n FROM actions').n,0);
 });
+
+scenario('reading an alert changes only this viewer unread total and preserves incident',async f=>{
+ await f.incident();
+ const path='/api/security/live-alerts';
+ const before=(await f.req('a',path)).body;
+ assert.equal(before.unread,1);
+ const id=before.items[0].notificationId;
+ assert.equal((await f.req('a','/api/notifications/'+id+'/read','PATCH',{})).status,200);
+ const after=(await f.req('a',path)).body;
+ assert.equal(after.unread,0);assert.equal(after.total,1);
+ assert.equal((await f.req('u',path)).body.unread,1);
+});

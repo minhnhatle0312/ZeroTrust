@@ -155,6 +155,15 @@ def prepare():
         destination.parent.mkdir(parents=True, exist_ok=True)
         with destination.open('x', encoding='utf-8') as stream:
             stream.write(content)
+    create_ldap_tls(target, openssl)
+    seal(target)
+    check()
+    guard.checked_path('.runtime/copy-dev').mkdir(parents=True, exist_ok=True)
+    return {'status': 'PREPARED', 'project': guard.PROJECT, 'started': False,
+            'ready': False, 'note': 'No staff seed published; identity verification and grants required'}
+
+
+def create_ldap_tls(target, openssl):
     tls = target/'ldap/bootstrap'
     private_tls = target/'tls-private'
     private_tls.mkdir(exist_ok=False)
@@ -169,11 +178,6 @@ def prepare():
              '-CAkey', str(private_tls/'ca.key'), '-CAserial', str(private_tls/'ca.srl'), '-CAcreateserial', '-days', '90', '-sha256',
              '-extfile', str(extension), '-out', str(tls/'server.crt')])
     command([str(openssl), 'verify', '-CAfile', str(tls/'ca.crt'), '-verify_hostname', 'ldap', str(tls/'server.crt')])
-    seal(target)
-    check()
-    guard.checked_path('.runtime/copy-dev').mkdir(parents=True, exist_ok=True)
-    return {'status': 'PREPARED', 'project': guard.PROJECT, 'started': False,
-            'ready': False, 'note': 'No staff seed published; identity verification and grants required'}
 
 
 if __name__ == '__main__':

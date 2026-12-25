@@ -1,0 +1,15 @@
+.attendance-management{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);min-width:0}
+.roster-controls,.roster-counts{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.roster-controls label{display:grid;gap:6px;font-weight:600}
+.roster-controls :is(input,select){min-width:0;max-width:100%;font:inherit;color:#203e48;border:1px solid #ccd9dc;padding:10px;border-radius:9px;background:white}
+.roster-counts button{flex:1 1 130px;border-radius:12px;padding:14px;border:1px solid #d4e3de;text-align:left;color:#245349;background:#f5faf8;font:inherit;cursor:pointer}
+.roster-counts strong{display:block;font-size:26px}
+.roster-counts button[aria-pressed=true]{color:white;background:#125b51}
+.roster-scroll{overflow:auto;max-height:65vh}
+.roster-scroll table{width:100%;border-collapse:collapse;min-width:860px;font-size:14px;text-align:left}
+.roster-scroll :is(td,th){padding:13px 10px;border-bottom:1px solid #dde7e3;white-space:pre-line;line-height:1.6;vertical-align:top}
+.roster-scroll th{background:#eef5f3;position:sticky;top:0}
+.roster-scroll td:nth-child(2){max-width:230px;overflow-wrap:anywhere}
+.roster-scroll small{display:block;color:#526675;font-size:13px}
+.roster-in,.roster-out{display:inline-block;padding:2px 8px;border-radius:6px;background:#dff5eb;color:#115c48}
+.roster-out{background:#fff1da;color:#874911}

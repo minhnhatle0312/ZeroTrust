@@ -19,4 +19,4 @@ try{
 }catch{}
 createRoot(document.getElementById('root')).render(scanned&&scanned!=='accepted'?
   <main className="device-phone"><section className="ui-panel"><h1>Liên kết thiết bị</h1><p role="alert">{scanned==='unconfigured'?'NOT CONFIGURED · Đường HTTPS cho điện thoại chưa sẵn sàng.':'Không thể tiếp nhận mã. Hãy mở Safari hoặc Chrome ở chế độ thông thường và quét mã mới.'}</p></section></main>:
-  <AuthGate localLogin={import.meta.env.VITE_LOCAL_LOGIN==='true'} fixedCallback={fixedCallback} routeValidator={safeReturnRoute} keycloak={keycloak} identityConfig={keycloakConfig} app="A" apiUrl={import.meta.env.VITE_API_URL}>{attendanceScan?<AttendanceScanner scan={attendanceScan}/>:<App/>}</AuthGate>);
+  <AuthGate attendanceScan={Boolean(attendanceScan)} localLogin={import.meta.env.VITE_LOCAL_LOGIN==='true'} fixedCallback={fixedCallback} routeValidator={safeReturnRoute} keycloak={keycloak} identityConfig={keycloakConfig} app="A" apiUrl={import.meta.env.VITE_API_URL}>{attendanceScan?<AttendanceScanner scan={attendanceScan}/>:<App/>}</AuthGate>);

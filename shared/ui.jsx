@@ -46,6 +46,34 @@ export function StatCard({label,value,detail,icon='grid',tone='mint',onClick}){
 export function FeatureGrid({items,onNavigate}){
   return <div className="ui-feature-grid">{items.map(item=>{const content=<><span className={'ui-feature-icon '+(item.tone || 'mint')}><Icon name={item.icon || 'grid'} size={23}/></span><div><strong>{item.label}</strong><p>{item.description}</p></div><Icon name="arrow" size={18}/></>;return item.href?<a className="ui-feature" key={item.id} href={item.href}>{content}</a>:<button className="ui-feature" key={item.id} onClick={()=>onNavigate(item.id)}>{content}</button>;})}</div>;
 }
+function CommandSearch({items,search,setSearch,navigate}){
+  const root=useRef(null);
+  useEffect(()=>{
+    const frame=requestAnimationFrame(()=>root.current?.querySelector('input')?.focus());
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
+  const results=items.filter(i=>matches(search,i.label,i.description,i.group));
+  function keys(e){
+    if(e.nativeEvent.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+    const input=root.current.querySelector('input');
+    const buttons=[...root.current.querySelectorAll('.ui-command-list>button')];
+    if(!buttons.length)return;
+    if(e.key==='Enter'&&e.target===input){e.preventDefault();buttons[0].click();return;}
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+    e.preventDefault();
+    const index=buttons.indexOf(e.target);
+    if(e.key==='ArrowUp'&&index===0)input.focus();
+    else buttons[e.key==='ArrowDown'?(index+1)%buttons.length:index<0?buttons.length-1:index-1].focus();
+  }
+  return <div className="zt-command" ref={root} onKeyDown={keys}>
+    <Search label="Tìm chức năng trong hệ thống" value={search} onChange={setSearch} placeholder="Ví dụ: chấm công, cảnh báo…"/>
+    <p role="status">{results.length} chức năng · ↑ ↓ chọn · Enter mở · Esc đóng</p>
+    <div className="ui-command-list">{results.map(i=><button key={i.id} onClick={()=>navigate(i.id)}><Icon name={i.icon||'grid'}/><span><strong>{i.label}</strong><small>{i.description||i.group}</small></span><Icon name="arrow" size={17}/></button>)}
+      {!results.length&&<Empty onReset={()=>{setSearch('');root.current.querySelector('input').focus();}}/>}
+    </div>
+  </div>;
+}
+
 export function Frame({app='Workspace',profile,items,section,onNavigate,applications,onRefresh,onLogout,loading,notifications,children}){
   const unified=useContext(FrameContext);
   if(unified){items=unified.items;section=unified.section;onNavigate=unified.navigate;applications=unified.applications;}
@@ -68,6 +96,6 @@ export function Frame({app='Workspace',profile,items,section,onNavigate,applicat
     {unified&&<nav className="shell-bottom-nav" aria-label="Truy cập nhanh trên điện thoại">{(app==='Security'?['security/overview','security/alerts','security/control']:['work/overview','work/checkin','work/attendance']).map(id=>items.find(i=>i.id===id)).filter(Boolean).map(item=><button key={item.id} aria-current={section===item.id?'page':undefined} onClick={()=>navigate(item.id)}><Icon name={item.icon||'grid'} size={20}/><span>{item.label}</span></button>)}<button onClick={()=>setDialog('navigation')}><Icon name="menu" size={20}/><span>Menu</span></button></nav>}
     {dialog==='navigation'&&<Dialog title="Điều hướng" onClose={()=>setDialog(null)}><div className="shell-mobile-nav">{navigation}</div><button className="ui-button secondary" onClick={()=>setDialog('apps')}><Icon name="grid" size={18}/>Chọn ứng dụng</button></Dialog>}
     {dialog==='apps'&&<Dialog title="Chọn không gian của bạn" description="Chuyển ứng dụng bằng phiên đăng nhập hiện tại." wide onClose={()=>setDialog(null)}><div className="ui-app-grid">{applications.map(a=><a className={'ui-app-card '+(a.active?'selected':'')} data-space={/security/i.test(a.label)?'security':'workspace'} href={a.href} onClick={()=>setDialog(null)} key={a.label}><span className={'ui-feature-icon '+(a.tone || 'mint')}><Icon name={a.icon} size={25}/></span><Badge tone={a.active?'green':''}>{a.active?'Đang sử dụng':a.badge}</Badge><h3>{a.label}</h3><p>{a.description}</p><strong>Mở không gian <Icon name="arrow" size={18}/></strong></a>)}</div></Dialog>}
-    {dialog==='search'&&<Dialog title="Bạn muốn làm gì?" description="Tìm nhanh chức năng theo quyền của bạn." onClose={()=>setDialog(null)}><Search label="Tìm chức năng trong hệ thống" value={search} onChange={setSearch} placeholder="Ví dụ: tài khoản, chấm công, cảnh báo…"/><div className="ui-command-list">{items.filter(i=>matches(search,i.label,i.description)).map(i=><button key={i.id} onClick={()=>navigate(i.id)}><Icon name={i.icon || 'grid'}/><span><strong>{i.label}</strong><small>{i.description || i.group}</small></span><Icon name="arrow" size={17}/></button>)}{!items.some(i=>matches(search,i.label,i.description))&&<Empty/>}</div></Dialog>}
+    {dialog==='search'&&<Dialog title="Bạn muốn làm gì?" description="Tìm nhanh chức năng theo quyền của bạn." onClose={()=>setDialog(null)}><CommandSearch items={items} search={search} setSearch={setSearch} navigate={navigate}/></Dialog>}
   </div>;
 }

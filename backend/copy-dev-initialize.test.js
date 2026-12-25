@@ -239,7 +239,7 @@ test('a valid JWT with admin role cannot access API as a disabled local account'
   assert.equal(accountChecks, 0);
 });
 
-test('Copy-Dev attendance requires a one-use QR and issues only the next in/out action', async t => {
+test('Copy-Dev requires QR and denies employee issuance for both directions', async t => {
   const f = fixture(); t.after(() => f.store.db.close()); await initializeCopyStore(f);
   const employee = f.staff.find(user => user.role === 'employee');
   f.store.run('UPDATE staff SET disabled=0,mfa_required=0 WHERE id=?', employee.id);
@@ -262,15 +262,10 @@ test('Copy-Dev attendance requires a one-use QR and issues only the next in/out 
   const direct = await call('/api/attendance/check-in');
   assert.equal(direct.status, 403);
   assert.equal((await direct.json()).code, 'QR_REQUIRED');
-  const wrongSequence = await call('/api/attendance/qr', { action: 'check-out' });
-  assert.equal(wrongSequence.status, 409);
-  assert.equal((await wrongSequence.json()).code, 'INVALID_ATTENDANCE_SEQUENCE');
-  const issued = await call('/api/attendance/qr', { action: 'check-in' });
-  assert.equal(issued.status, 201);
-  const qr = await issued.json();
-  assert.equal(qr.action, 'check-in');
-  assert.equal(qr.expiresAt - Date.now() <= 60_000, true);
-  assert.equal(typeof qr.token, 'string');
+  for(const action of ['check-in','check-out']){
+    const denied=await call('/api/attendance/qr',{action});
+    assert.equal(denied.status,403);
+  }
 });
 
 test('schema installer failure rolls back marker and all staff inserts', async t => {

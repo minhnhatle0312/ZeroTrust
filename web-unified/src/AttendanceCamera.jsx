@@ -1,16 +1,31 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {attendanceCameraToken,stopCamera} from './camera-qr.mjs';
 import './attendance-qr.css';
+import {attendanceKey} from './attendance-confirm.mjs';
+import {deviceKeyStore} from './device-key-store.mjs';
 
-export default function AttendanceCamera({onScan,disabled=false}){
+export default function AttendanceCamera({onScan,disabled=false,api,owner}){
   const [open,setOpen]=useState(false),[message,setMessage]=useState('');
+  const [deviceError,setDeviceError]=useState(''),[checking,setChecking]=useState(false);
+  async function toggle(){
+    if(open){setOpen(false);return;}
+    setChecking(true);setDeviceError('');setMessage('');
+    try{
+      const {devices}=await api('/api/me/devices');
+      await attendanceKey(owner,devices,deviceKeyStore(window.indexedDB));
+      setOpen(true);
+    }catch(e){
+      if(e.code==='ATTENDANCE_PRIMARY_REQUIRED')setDeviceError(e.message);
+      else setMessage(e.message);
+    }finally{setChecking(false);}
+  }
   const video=useRef(null),callback=useRef(onScan);
   callback.current=onScan;
   useEffect(()=>{
     if(disabled)setOpen(false);
   },[disabled]);
   useEffect(()=>{
-    if(!open)return;
+    if(!open||disabled)return;
     let active=true,stream,timer;
     function stop(){active=false;clearTimeout(timer);stopCamera(stream);if(video.current)video.current.srcObject=null;}
     function pause(){stop();setOpen(false);setMessage('Camera đã tắt khi bạn rời trang. Bấm mở để quét lại.');}
@@ -56,11 +71,12 @@ export default function AttendanceCamera({onScan,disabled=false}){
     }
     start();
     return()=>{stop();document.removeEventListener('visibilitychange',hidden);window.removeEventListener('pagehide',pause);};
-  },[open]);
+  },[open,disabled]);
   return <section className="attendance-camera" aria-label="Camera quét QR chấm công">
     <h3>Quét mã trên máy tính bằng điện thoại</h3>
-    <p>Đăng nhập cùng tài khoản trên hai máy. Điện thoại phải là thiết bị chính đã liên kết. Không yêu cầu vị trí hoặc giới hạn khoảng cách. Hình ảnh camera chỉ xử lý trên thiết bị.</p>
-    <button type="button" className="ui-button" disabled={disabled} onClick={()=>{setMessage('');setOpen(v=>!v);}}>{open?'Tắt camera':'Mở camera quét QR'}</button>
+    <p>Dùng tài khoản của bạn trên thiết bị chính đã liên kết để quét mã do Admin phát. Vị trí được dùng để đối chiếu nơi quét. Hình ảnh camera chỉ xử lý trên thiết bị.</p>
+    <button type="button" className="ui-button" disabled={disabled||checking} onClick={toggle}>{checking?'Đang kiểm tra thiết bị…':open?'Tắt camera':'Mở camera quét QR'}</button>
+    {deviceError&&<div role="alert"><p>{deviceError}</p><a className="ui-button" href="#/work/devices">Thiết bị của tôi</a></div>}
     {open&&<video ref={video} muted playsInline autoPlay aria-label="Hình ảnh camera quét mã"/>}
     {message&&<p role="status">{message}</p>}
   </section>;

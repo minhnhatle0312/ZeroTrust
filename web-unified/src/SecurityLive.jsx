@@ -60,6 +60,7 @@ export function SecurityResponseButton({api,detail,profile,onSaved}){
 
 export default function SecurityLive({api,profile,navigate}){
  const [items,setItems]=useState([]),[total,setTotal]=useState(0),[offline,setOffline]=useState(false),[apiError,setApiError]=useState(null),[selected,setSelected]=useState(null),[policy,setPolicy]=useState(null),[tick,setTick]=useState(0);
+ const initialized=useRef(false);
  const seen=useRef(new Map()),busy=useRef(false);
  const canSee=['admin','auditor'].includes(profile.role),isAdmin=profile.role==='admin';
  useEffect(()=>{
@@ -69,13 +70,18 @@ export default function SecurityLive({api,profile,navigate}){
    busy.current=true;let wait=3000;
    try{
     const data=await api('/api/security/live-alerts');if(!alive)return;
-    setOffline(false);setPolicy(data.policy);setTotal(data.total);
-    const fresh=data.items.filter(item=>seen.current.get(item.id)!==item.count);
+    setOffline(false);setPolicy(data.policy);setTotal(data.unread??data.total);
+    const fresh=data.items.filter(item=>{
+     const unseen=seen.current.get(item.id)!==item.count;
+     const recent=Date.now()-Date.parse(item.updatedAt)<30000;
+     return unseen&&(initialized.current||recent)&&(!item.readAt||Date.parse(item.readAt)<Date.parse(item.updatedAt));
+    }).map(item=>({...item,hideAt:Date.now()+30000}));
+    initialized.current=true;
     for(const item of data.items)seen.current.set(item.id,item.count);
     if(seen.current.size>2000){const current=new Set(data.items.map(i=>i.id));for(const id of seen.current.keys())if(!current.has(id))seen.current.delete(id);}
     setItems(previous=>{
      const current=new Map(data.items.map(i=>[i.id,i]));
-     return [...fresh,...previous.filter(i=>current.has(i.id)&&!fresh.some(n=>n.id===i.id)).map(i=>current.get(i.id))].slice(0,3);
+     return [...fresh,...previous.filter(i=>current.has(i.id)&&current.get(i.id).readAt===i.readAt&&!fresh.some(n=>n.id===i.id)).map(i=>({...current.get(i.id),hideAt:i.hideAt}))].slice(0,3);
     });
    }catch(e){if(alive){setOffline(true);wait=e.status===429?60000:15000;}}
    finally{busy.current=false;if(alive)timer=setTimeout(poll,wait);}
@@ -86,11 +92,28 @@ export default function SecurityLive({api,profile,navigate}){
   if(!canSee)return;const receive=e=>setApiError(e.detail);
   window.addEventListener('iam:api-error',receive);return()=>window.removeEventListener('iam:api-error',receive);
  },[canSee]);
+ useEffect(()=>{
+  if(!items.length)return;
+  const timer=setTimeout(()=>setItems(prev=>prev.filter(i=>i.hideAt>Date.now())),
+    Math.max(0,Math.min(...items.map(i=>i.hideAt))-Date.now()));
+  return ()=>clearTimeout(timer);
+ },[items]);
+ useEffect(()=>{
+  if(!apiError)return;
+  const timer=setTimeout(()=>setApiError(null),30000);
+  return ()=>clearTimeout(timer);
+ },[apiError]);
  if(!canSee)return null;
- const open=item=>{setSelected(null);navigate('security/'+incidentRoute('sqlite',item.id));};
+ const open=item=>{
+  if(item.notificationId&&!item.readAt){
+   api('/api/notifications/'+encodeURIComponent(item.notificationId)+'/read','PATCH',{}).then(()=>{
+    setTick(n=>n+1);window.dispatchEvent(new Event('nhip:read'));
+   }).catch(()=>setOffline(true));
+  }
+  setItems(rows=>rows.filter(i=>i.id!==item.id));setSelected(null);navigate('security/'+incidentRoute('sqlite',item.id));};
  return <>
   <aside className="security-live" aria-label="Cảnh báo bảo mật trực tiếp">
-   <button className={'security-live-status '+(offline?'offline':'')} onClick={()=>navigate('security/alerts')}>{offline?'Giám sát đang gián đoạn':`Giám sát · ${total} cảnh báo đang mở`}</button>
+   <button className={'security-live-status '+(offline?'offline':'')} onClick={()=>navigate('security/alerts')}>{offline?'Giám sát đang gián đoạn':`Giám sát · ${total} cảnh báo chưa đọc`}</button>
    {offline&&<div className="security-live-card high" role="alert"><strong>Chưa cập nhật được cảnh báo</strong><p>Dữ liệu có thể đã cũ. Không coi mất kết nối là hệ thống an toàn.</p><button onClick={()=>setTick(n=>n+1)}>Kết nối lại</button></div>}
    {apiError&&<div className="security-live-card high" role="alert"><strong>{apiError.status===403?'Thao tác không được phép':apiError.status===401?'Phiên cần được xác thực lại':apiError.status>=500?'Kết nối hoặc dịch vụ gặp lỗi':'Thao tác chưa hoàn tất'}</strong><p>Mã lỗi: {apiError.code}{apiError.requestId&&<> · Mã yêu cầu: <code>{apiError.requestId}</code></>}</p><button onClick={()=>setApiError(null)}>Ẩn thông báo lỗi</button></div>}
    {items.map(item=><section key={item.id} className={'security-live-card '+(['high','critical'].includes(item.severity)?'high':'medium')} role={item.severity==='high'?'alert':'status'}>

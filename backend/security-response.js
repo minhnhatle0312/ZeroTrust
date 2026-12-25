@@ -11,6 +11,7 @@ const policy={
 };
 // An observed denial is a signal, never an automatic finding of malicious intent.
 const rules={
+ RISK_WRITE_PAUSED:['Tạm dừng ghi quản trị do nhiều lần bị từ chối quyền','high'],
  ADMIN_SCOPE_REQUIRED:['Thao tác ngoài nhiệm vụ quản trị','high'],CONFLICTING_DUTIES:['Yêu cầu nhiệm vụ xung đột quyền','high'],INDEPENDENT_APPROVAL_REQUIRED:['Quy trình thiếu phê duyệt độc lập','high'],
  ATTENDANCE_PRIMARY_REQUIRED:['Thiết bị phụ cố chấm công QR','high'],DEVICE_PRIMARY_CONFLICT:['Xung đột đổi thiết bị chính','medium'],
  ATTENDANCE_LOCATION_REQUIRED:['Thiếu bằng chứng vị trí khi chấm công','medium'],
@@ -45,9 +46,18 @@ function incidentForResponse(store,body,target,reject){
 }
 function registerSecurityResponse(app,{store,roles,send}){
  app.get('/api/security/live-alerts',roles('admin','auditor'),(req,res)=>{
-  const items=store.all("SELECT id,actor_id AS actorId,username,kind,severity,count,status,version,created_at AS createdAt,updated_at AS updatedAt FROM alerts WHERE status IN ('open','reviewing') ORDER BY updated_at DESC,id DESC LIMIT 50");
-  const total=store.one("SELECT count(*) AS n FROM alerts WHERE status IN ('open','reviewing')").n;
-  send(req,res,200,{items,total,truncated:total>items.length,pollAfterMs:3000,policy});
+  // Older alerts used a separate notification UUID.
+  const feed=`FROM alerts a LEFT JOIN notifications n ON n.id=coalesce(
+    (SELECT id FROM notifications WHERE id=a.id),
+    (SELECT id FROM notifications WHERE audience='security' AND section='alerts' AND created_at=a.created_at
+     AND title=a.kind AND body='Tài khoản: '||a.username LIMIT 1))
+    LEFT JOIN notification_reads r ON r.notification_id=n.id AND r.user_id=?
+    WHERE a.status IN ('open','reviewing')`;
+  const items=store.all(`SELECT a.id,a.actor_id AS actorId,a.username,a.kind,a.severity,a.count,a.status,a.version,
+    a.created_at AS createdAt,a.updated_at AS updatedAt,n.id AS notificationId,r.read_at AS readAt
+    ${feed} ORDER BY a.updated_at DESC,a.id DESC LIMIT 50`,req.staff.id);
+  const {total,unread}=store.one(`SELECT count(*) AS total,count(n.id) FILTER(WHERE r.read_at IS NULL) AS unread ${feed}`,req.staff.id);
+  send(req,res,200,{items,total,unread,truncated:total>items.length,pollAfterMs:3000,policy});
  });
 }
 module.exports={policy,rules,incidentForResponse,registerSecurityResponse};
